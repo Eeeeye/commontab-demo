@@ -12,6 +12,12 @@
 .proof:hover {
   text-decoration: underline;
 }
+.chain-links {
+  display: flex;
+  gap: 16px;
+  flex-wrap: wrap;
+  font-size: 0.875rem;
+}
 .trial-person {
   display: grid;
   grid-template-columns: 42px minmax(0, 1fr) auto;

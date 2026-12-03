@@ -52,6 +52,10 @@ const formatWeth = (v) =>
     maximumSignificantDigits: 7,
   });
 const usd = (v) => formatUnits(v, 6).replace(/\.0$/, "");
+function receivedUSDC(value) {
+  const [whole, fraction] = formatUnits(value, 6).split(".");
+  return whole + "." + fraction.padEnd(2, "0");
+}
 const names = ["Mina", "Theo", "You"];
 const json = async (path) => {
   const response = await fetch(path, { cache: "no-store" });
@@ -144,7 +148,7 @@ async function verifyName() {
   const endpoint = records.decodeFunctionResult("text", raw)[0];
   if (endpoint !== new URL("merchant.json", location.href).href.split("#")[0])
     throw Error("The published merchant card and ENS endpoint do not match.");
-  const card = await json(endpoint);
+  const card = await json(endpoint + revision);
   if (
     card.name !== release.name ||
     card.chainId !== SEPOLIA ||
@@ -216,6 +220,8 @@ async function configure() {
   for (const key of ["debits", "swaps", "received"]) $(key).textContent = "—";
   $("send").hidden = true;
   $("liveActions").hidden = !release.active;
+  if (release.active)
+    $("proof").href = "https://sepolia.etherscan.io/tx/" + release.receipt.hash;
   $("mode").textContent = liveMode
     ? "Return to the 90 USDC replay"
     : "Open the live 0.90 USDC invoice";
@@ -228,9 +234,13 @@ async function configure() {
     ? "Three project test wallets cover the shares. A volunteer relayer pays only Sepolia testnet gas."
     : "";
   status(
-    sample
-      ? "Try a lower limit, then a higher one. Each trial reads Sepolia state."
-      : "Try the whole payment in a read-only simulation. It creates temporary ENS records and uses the public Sepolia pool.",
+    {
+      replay:
+        "No wallet needed. Try a lower spending limit, then a higher one to replay the group payment.",
+      practice:
+        "Try the whole payment in a read-only simulation. It creates temporary ENS records and uses the public Sepolia pool.",
+      live: "Simulate this signed invoice first. After a successful trial, a Sepolia wallet can relay it once.",
+    }[mode],
   );
   drawPeople();
   lock(false);
@@ -270,10 +280,11 @@ async function trialOnDeployment(selected) {
     const err = pack.parseError(r.error?.data || r.returnData);
     if (err?.name !== "OverBudget")
       throw Error(err?.name || r.error?.message || "Settlement rejected.");
+    if (r.logs?.length) throw Error("Unexpected transfer in a reverted trial.");
     return {
       state: "over_cap",
       cost: String(err.args.required),
-      paidUSDC: "0",
+      paidUSDC: "0.00",
       swaps: 0,
       debits: [],
       baseBlock: block,
@@ -282,10 +293,8 @@ async function trialOnDeployment(selected) {
   const events = r.logs
     .filter((l) => l.address.toLowerCase() === release.settlement.toLowerCase())
     .map((l) => pack.parseLog(l));
-  const paid = events.find((e) => e?.name === "InvoicePaid"),
-    debits = events
-      .filter((e) => e?.name === "Contribution")
-      .map((e) => ({ spent: String(e.args.spent) }));
+  const paid = events.find((e) => e?.name === "InvoicePaid");
+  const contributions = events.filter((e) => e?.name === "Contribution");
   const swaps = r.logs.filter(
     (l) =>
       l.address.toLowerCase() === release.pair.toLowerCase() &&
@@ -294,14 +303,24 @@ async function trialOnDeployment(selected) {
   ).length;
   if (
     paid?.args.invoice !== sample.digest ||
-    debits.length !== 3 ||
+    paid.args.payee !== sample.invoice.payee ||
+    paid.args.total !== BigInt(sample.invoice.total) ||
+    contributions.length !== sample.members.length ||
+    contributions.some(
+      (event, i) =>
+        event.args.payer !== sample.members[i].address ||
+        event.args.share !== BigInt(sample.members[i].share),
+    ) ||
     swaps !== 1
   )
     throw Error("The simulated receipt does not match the signed order.");
+  const debits = contributions.map((event) => ({
+    spent: String(event.args.spent),
+  }));
   return {
     state: "paid",
     cost: debits[2].spent,
-    paidUSDC: usd(paid.args.total),
+    paidUSDC: receivedUSDC(paid.args.total),
     swaps,
     debits,
     baseBlock: block,
@@ -428,6 +447,16 @@ async function init() {
   if (release.active) {
     $("proof").href = "https://sepolia.etherscan.io/tx/" + release.receipt.hash;
     $("proof").hidden = false;
+    for (const [key, type, value] of [
+      ["registration", "tx", release.registration],
+      ["contract", "address", release.settlement],
+    ]) {
+      const link = $(key);
+      if (link && value) {
+        link.href = "https://sepolia.etherscan.io/" + type + "/" + value;
+        link.hidden = false;
+      }
+    }
   }
   if (Number(BigInt(await rpc.send("eth_chainId", []))) !== SEPOLIA)
     throw Error("Unexpected network.");
