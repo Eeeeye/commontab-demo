@@ -1,0 +1,14 @@
+CommonTab browser inference
+
+FLAN-T5 Small by Google is distributed under the Apache License 2.0.
+Model card: https://huggingface.co/google/flan-t5-small
+Quantized ONNX conversion: https://huggingface.co/Xenova/flan-t5-small/tree/311454e83bc784267fd7eef5940ee854144abbec
+See Apache-2.0.txt.
+
+Transformers.js 2.17.2 by Xenova and contributors is distributed under the Apache License 2.0.
+Source: https://github.com/huggingface/transformers.js
+See Apache-2.0.txt.
+
+ONNX Runtime Web 1.14.0 by Microsoft Corporation is distributed under the MIT License.
+Source: https://github.com/microsoft/onnxruntime
+See ONNX-Runtime-LICENSE.txt and ONNX-Runtime-ThirdPartyNotices.txt.

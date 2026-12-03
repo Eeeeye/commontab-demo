@@ -13,22 +13,24 @@ import {
   toQuantity,
   verifyTypedData,
 } from "./ethers.js";
-import { simulatePreview } from "./sepolia-preview.mjs?release=9070299afbe3";
-import { bindSignerPanel } from "./ens-panel.mjs?release=9070299afbe3";
+import { simulatePreview } from "./sepolia-preview.mjs?release=57b68ae01642";
+import { bindSignerPanel } from "./ens-panel.mjs?release=57b68ae01642";
+import { bindPlanner } from "./planner-panel.mjs?release=57b68ae01642";
+import { modelId } from "./payment-model.mjs?release=57b68ae01642";
 import {
   domainFor,
   invoiceTypes,
   invoiceId,
   rosterFor,
   memoFor,
-} from "./protocol.mjs?release=9070299afbe3";
+} from "./protocol.mjs?release=57b68ae01642";
 import {
   SEPOLIA,
   PUBLIC_RPC,
   SEPOLIA_ROUTER,
   SEPOLIA_USDC,
   RESOLVER,
-} from "./sepolia-network.mjs?release=9070299afbe3";
+} from "./sepolia-network.mjs?release=57b68ae01642";
 
 const $ = (id) => document.getElementById(id);
 const revision = new URL(import.meta.url).search;
@@ -173,6 +175,7 @@ async function verifyName() {
   }
   $("identityLink").href = endpoint;
   $("identityLink").hidden = false;
+  return { name: card.name, signer, endpoint, coordinator: card.coordinator };
 }
 async function configure() {
   const liveMode = mode === "live";
@@ -509,6 +512,19 @@ async function init() {
   if (release.active) {
     tab = new Contract(release.settlement, artifact.abi, rpc);
     await verifyName();
+    bindPlanner(rpc, artifact, async () => {
+      const merchant = await verifyName();
+      if (
+        merchant.coordinator?.model !== modelId ||
+        merchant.coordinator?.entryPoint !==
+          new URL("./#payment-agent", location.href).href
+      ) {
+        throw Error(
+          "The ENS-discovered merchant card does not identify this payment agent.",
+        );
+      }
+      return merchant;
+    });
   }
   await changeMode("practice");
 }

@@ -8,5 +8,18 @@
   "acceptedAsset": "0x1c7D4B196Cb0C7B01d743Fbc6116a902379C7238",
   "signatureScheme": "EIP-712",
   "interactiveDemo": "https://eeeeye.github.io/commontab-demo/",
-  "authorizedInvoices": "https://eeeeye.github.io/commontab-demo/site.json"
+  "authorizedInvoices": "https://eeeeye.github.io/commontab-demo/site.json",
+  "coordinator": {
+    "model": "google/flan-t5-small",
+    "entryPoint": "https://eeeeye.github.io/commontab-demo/#payment-agent",
+    "capabilities": [
+      "report_shortfall",
+      "inspect_signer",
+      "watch_quote",
+      "wait_for_market",
+      "simulate_settlement",
+      "ask_group"
+    ],
+    "execution": "Read-only Sepolia simulation with browser-local inference"
+  }
 }

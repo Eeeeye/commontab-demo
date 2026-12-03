@@ -82,9 +82,9 @@ function render(state) {
 
 async function runForeground(fresh) {
   start.disabled = true;
-  const { runAgentTrial } = await import("./agent-trial.mjs?release=9070299afbe3");
+  const { runAgentTrial } = await import("./agent-trial.mjs?release=57b68ae01642");
   const { JsonRpcProvider } = await import("./ethers.js");
-  const { PUBLIC_RPC, SEPOLIA } = await import("./sepolia-network.mjs?release=9070299afbe3");
+  const { PUBLIC_RPC, SEPOLIA } = await import("./sepolia-network.mjs?release=57b68ae01642");
   if (fresh || fallbackEntry?.state.phase === "paid") fallbackEntry = null;
   if (fallbackEntry?.state.phase === "error") {
     fallbackEntry = fallbackEntry.plan
@@ -147,7 +147,7 @@ get("newAgent").onclick = () => request("new");
 try {
   if (!navigator.serviceWorker)
     throw Error("Background workers are unavailable.");
-  const workerURL = new URL("./agent-worker.mjs?release=9070299afbe3", import.meta.url);
+  const workerURL = new URL("./agent-worker.mjs?release=57b68ae01642", import.meta.url);
   workerURL.search = new URL(import.meta.url).search;
   navigator.serviceWorker.addEventListener("message", (event) => {
     if (

@@ -1,6 +1,6 @@
 import { FetchRequest, JsonRpcProvider } from "./ethers.js";
-import { PUBLIC_RPC, SEPOLIA } from "./sepolia-network.mjs?release=9070299afbe3";
-import { runAgentTrial } from "./agent-trial.mjs?release=9070299afbe3";
+import { PUBLIC_RPC, SEPOLIA } from "./sepolia-network.mjs?release=57b68ae01642";
+import { runAgentTrial } from "./agent-trial.mjs?release=57b68ae01642";
 
 const scope = self.registration.scope;
 const recordURL = new URL("agent-checkpoint", scope).href;

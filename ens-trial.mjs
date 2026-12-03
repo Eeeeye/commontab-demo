@@ -6,15 +6,15 @@ import {
   keccak256,
   verifyTypedData,
 } from "./ethers.js";
-import { domainFor, invoiceId, invoiceTypes } from "./protocol.mjs?release=9070299afbe3";
-import { SEPOLIA } from "./sepolia-network.mjs?release=9070299afbe3";
+import { domainFor, invoiceId, invoiceTypes } from "./protocol.mjs?release=57b68ae01642";
+import { SEPOLIA } from "./sepolia-network.mjs?release=57b68ae01642";
 import {
   preparePreview,
   simulateBlocks,
   verifyMerchantRecords,
   verifyNoDebits,
   verifyPaidSettlement,
-} from "./sepolia-preview.mjs?release=9070299afbe3";
+} from "./sepolia-preview.mjs?release=57b68ae01642";
 
 export async function startSignerTrial(rpc, artifact) {
   // Pick a cap from the practice pool so only the merchant key changes between attempts.
