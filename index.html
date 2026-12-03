@@ -1,18 +1,140 @@
 <!doctype html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#f6f6f0"><title>CommonTab · Group payment desk</title>
-<link rel="icon" href="./mark.svg"><link rel="stylesheet" href="./style.css"><link rel="stylesheet" href="./desk.css">
-<script type="importmap">{"imports":{"ethers":"./ethers.js"}}</script></head>
-<body><header class="site-head"><div class="head-inner"><a class="brand" href="./"><img src="./mark.svg" alt="" width="35" height="35">CommonTab</a><span class="network"><i></i>Ethereum Sepolia</span></div></header>
-<main><div class="document-head"><div><div class="eyebrow" id="kind">Shared payment</div><h1>Design sprint deposit</h1><p id="sub">Three people, one studio invoice. Nobody fronts the money.</p></div><a id="proof" class="light-btn proof" hidden target="_blank" rel="noopener">View onchain payment ↗</a></div>
-<div class="layout"><div class="main-column"><section class="total-card"><div class="hero-top"><div><div class="eyebrow">Invoice total</div><div class="total-number"><span id="total">90</span> <small>USDC</small></div></div><div class="paper-stack" aria-hidden="true"><i></i><i></i><i><b>CT</b><em></em><em></em></i></div></div>
-<div class="progress-line"><span id="summary">Two USDC shares and one WETH share</span><span id="block"></span></div><div class="segments"><i class="on"></i><i class="on"></i><i id="third"></i></div>
-<div class="ledger"><div><span>Wallets debited in trial</span><strong id="debits">—</strong></div><div><span>Pool swaps in trial</span><strong id="swaps">—</strong></div><div><span>Merchant receives in trial</span><strong id="received">—</strong></div></div></section>
-<section class="panel contributors"><div class="section-head"><h2>Contributors</h2><span class="count">3</span></div><div id="people"></div></section>
-<section class="panel agent-panel"><div class="section-head"><h2>Merchant identity</h2><a id="identityLink" hidden class="proof" target="_blank" rel="noopener">Inspect record ↗</a></div><p id="identity">Checking release status…</p></section>
-</div><aside><section class="action-card"><div class="action-header"><span class="eyebrow">Payment desk</span><span class="round-icon" aria-hidden="true">↗</span></div><h2>Your share</h2><div class="share-number"><span id="share">30</span> <small>USDC</small></div>
-<label for="capSelect">Maximum WETH to spend</label><select id="capSelect" disabled><option>Reading the pool…</option></select>
-<div class="limit-tools"><button id="lower" disabled>Below quote</button><button id="higher" disabled>Above quote</button></div>
-<div class="quote-line"><span>Pool quote</span><strong id="quote">—</strong></div>
-<button class="primary" id="run" disabled>Run payment trial</button><p id="result" role="status" aria-live="polite">The trial needs no wallet.</p>
-<div id="liveActions" hidden><button class="secondary" id="mode">Open the live 0.90 USDC invoice</button><button class="primary" id="send" hidden>Relay on Sepolia</button><p id="relayNote"></p></div>
-</section></aside></div></main><footer class="trial-footer">CommonTab · ETHGlobal Agentic Markets</footer><script type="module" src="./desk.mjs"></script></body></html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="theme-color" content="#f6f6f0" />
+    <title>CommonTab · Group payment desk</title>
+    <link rel="icon" href="./mark.svg" />
+    <link rel="stylesheet" href="./style.css" />
+    <link rel="stylesheet" href="./desk.css" />
+    <script type="importmap">
+      { "imports": { "ethers": "./ethers.js" } }
+    </script>
+  </head>
+  <body>
+    <header class="site-head">
+      <div class="head-inner">
+        <a class="brand" href="./"
+          ><img src="./mark.svg" alt="" width="35" height="35" />CommonTab</a
+        ><span class="network"><i></i>Ethereum Sepolia</span>
+      </div>
+    </header>
+    <main>
+      <div class="document-head">
+        <div>
+          <div class="eyebrow" id="kind">Shared payment</div>
+          <h1>Design sprint deposit</h1>
+          <p id="sub">
+            Three people, one studio invoice. Nobody fronts the money.
+          </p>
+        </div>
+        <a
+          id="proof"
+          class="light-btn proof"
+          hidden
+          target="_blank"
+          rel="noopener"
+          >View onchain payment ↗</a
+        >
+      </div>
+      <div class="layout">
+        <div class="main-column">
+          <section class="total-card">
+            <div class="hero-top">
+              <div>
+                <div class="eyebrow">Invoice total</div>
+                <div class="total-number">
+                  <span id="total">90</span> <small>USDC</small>
+                </div>
+              </div>
+              <div class="paper-stack" aria-hidden="true">
+                <i></i><i></i><i><b>CT</b><em></em><em></em></i>
+              </div>
+            </div>
+            <div class="progress-line">
+              <span id="summary">Two USDC shares and one WETH share</span
+              ><span id="block"></span>
+            </div>
+            <div class="segments">
+              <i class="on"></i><i class="on"></i><i id="third"></i>
+            </div>
+            <div class="ledger">
+              <div>
+                <span>Wallets debited in trial</span
+                ><strong id="debits">—</strong>
+              </div>
+              <div>
+                <span>Pool swaps in trial</span><strong id="swaps">—</strong>
+              </div>
+              <div>
+                <span>Merchant receives in trial</span
+                ><strong id="received">—</strong>
+              </div>
+            </div>
+          </section>
+          <section class="panel contributors">
+            <div class="section-head">
+              <h2>Contributors</h2>
+              <span class="count">3</span>
+            </div>
+            <div id="people"></div>
+          </section>
+          <section class="panel agent-panel">
+            <div class="section-head">
+              <h2>Merchant identity</h2>
+              <a
+                id="identityLink"
+                hidden
+                class="proof"
+                target="_blank"
+                rel="noopener"
+                >Inspect agent card ↗</a
+              >
+            </div>
+            <p id="identity">Checking release status…</p>
+          </section>
+        </div>
+        <aside>
+          <section class="action-card">
+            <div class="action-header">
+              <span class="eyebrow">Payment desk</span
+              ><span class="round-icon" aria-hidden="true">↗</span>
+            </div>
+            <h2>Your share</h2>
+            <div class="share-number">
+              <span id="share">30</span> <small>USDC</small>
+            </div>
+            <label for="capSelect">Maximum WETH to spend</label
+            ><select id="capSelect" disabled>
+              <option>Reading the pool…</option>
+            </select>
+            <div class="limit-tools">
+              <button id="lower" disabled>Below quote</button
+              ><button id="higher" disabled>Above quote</button>
+            </div>
+            <div class="quote-line">
+              <span>Pool quote</span><strong id="quote">—</strong>
+            </div>
+            <button class="primary" id="run" disabled>Run payment trial</button>
+            <p id="result" role="status" aria-live="polite">
+              The trial needs no wallet.
+            </p>
+            <div id="liveActions" hidden>
+              <button class="secondary" id="mode">
+                Open the live 0.90 USDC invoice
+              </button>
+              <button class="secondary" id="practice">
+                Try with fresh practice wallets
+              </button>
+              <button class="primary" id="send" hidden>Relay on Sepolia</button>
+              <p id="relayNote"></p>
+            </div>
+          </section>
+        </aside>
+      </div>
+    </main>
+    <footer class="trial-footer">CommonTab · ETHGlobal Agentic Markets</footer>
+    <script type="module" src="./desk.mjs"></script>
+  </body>
+</html>

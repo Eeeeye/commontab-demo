@@ -25,65 +25,78 @@ import {
   rosterFor,
 } from "./protocol.mjs";
 
-import { SEPOLIA, RESOLVER, SEPOLIA_ROUTER, SEPOLIA_USDC, registrarAddress, factoryAddress, resolverImplementation, ensFeeToken } from "./sepolia-network.mjs";
+import {
+  SEPOLIA,
+  RESOLVER,
+  SEPOLIA_ROUTER,
+  SEPOLIA_USDC,
+  registrarAddress,
+  factoryAddress,
+  resolverImplementation,
+  ensFeeToken,
+} from "./sepolia-network.mjs";
 function equal(actual, expected, description = "Unexpected Sepolia result") {
   if (actual !== expected) throw Error(description);
 }
 // Runs on the RPC's isolated state. Keys exist only in memory for this request.
-export async function simulatePreview(rpc, contractArtifact, maxWeth = parseEther("0.5")) {
-const registrar = new Contract(
-  registrarAddress,
-  [
-    "function makeCommitment(string,address,bytes32,address,address,uint64,bytes32) view returns(bytes32)",
-    "function MIN_COMMITMENT_AGE() view returns(uint64)",
-    "function getRegisterPrice(string,uint64,address) view returns(uint256,uint256)",
-    "function commit(bytes32)",
-    "function register(string,address,bytes32,address,address,uint64,address,bytes32)",
-  ],
+export async function simulatePreview(
   rpc,
-);
-const records = new Interface([
-  "function initialize((address account,uint256 roleBitmap)[] grants,bytes[] calls)",
-  "function setAddress(bytes,uint256,bytes)",
-  "function setText(bytes,string,string)",
-  "function addr(bytes32) view returns(address)",
-  "function text(bytes32,string) view returns(string)",
-]);
-const resolverFactory = new Contract(
-  factoryAddress,
-  [
-    "function deployProxy(address implementation,uint256 salt,bytes data) returns(address)",
-    "function predictProxyAddress(address deployer,uint256 salt) view returns(address)",
-  ],
-  rpc,
-);
-const universal = new Interface([
-  "function resolve(bytes,bytes) view returns(bytes,address)",
-]);
-const tokens = new Interface([
-  "function mint(address,uint256)",
-  "function approve(address,uint256)",
-  "function deposit() payable",
-  "function transfer(address,uint256)",
-  "function balanceOf(address) view returns(uint256)",
-]);
-const router = new Contract(
-  SEPOLIA_ROUTER,
-  [
-    "function WETH() view returns(address)",
-    "function factory() view returns(address)",
-    "function swapETHForExactTokens(uint256,address[],address,uint256) payable returns(uint256[])",
-  ],
-  rpc,
-);
-const swap = id("Swap(address,uint256,uint256,uint256,uint256,address)");
-const call = (from, to, iface, fn, args, value = 0n) => ({
-  from,
-  to,
-  data: iface.encodeFunctionData(fn, args),
-  value: toQuantity(value),
-  gas: "0x3d0900",
-});
+  contractArtifact,
+  maxWeth = parseEther("0.5"),
+) {
+  const registrar = new Contract(
+    registrarAddress,
+    [
+      "function makeCommitment(string,address,bytes32,address,address,uint64,bytes32) view returns(bytes32)",
+      "function MIN_COMMITMENT_AGE() view returns(uint64)",
+      "function getRegisterPrice(string,uint64,address) view returns(uint256,uint256)",
+      "function commit(bytes32)",
+      "function register(string,address,bytes32,address,address,uint64,address,bytes32)",
+    ],
+    rpc,
+  );
+  const records = new Interface([
+    "function initialize((address account,uint256 roleBitmap)[] grants,bytes[] calls)",
+    "function setAddress(bytes,uint256,bytes)",
+    "function setText(bytes,string,string)",
+    "function addr(bytes32) view returns(address)",
+    "function text(bytes32,string) view returns(string)",
+  ]);
+  const resolverFactory = new Contract(
+    factoryAddress,
+    [
+      "function deployProxy(address implementation,uint256 salt,bytes data) returns(address)",
+      "function predictProxyAddress(address deployer,uint256 salt) view returns(address)",
+    ],
+    rpc,
+  );
+  const universal = new Interface([
+    "function resolve(bytes,bytes) view returns(bytes,address)",
+  ]);
+  const tokens = new Interface([
+    "function mint(address,uint256)",
+    "function approve(address,uint256)",
+    "function deposit() payable",
+    "function transfer(address,uint256)",
+    "function balanceOf(address) view returns(uint256)",
+  ]);
+  const router = new Contract(
+    SEPOLIA_ROUTER,
+    [
+      "function WETH() view returns(address)",
+      "function factory() view returns(address)",
+      "function swapETHForExactTokens(uint256,address[],address,uint256) payable returns(uint256[])",
+    ],
+    rpc,
+  );
+  const swap = id("Swap(address,uint256,uint256,uint256,uint256,address)");
+  const call = (from, to, iface, fn, args, value = 0n) => ({
+    from,
+    to,
+    data: iface.encodeFunctionData(fn, args),
+    value: toQuantity(value),
+    gas: "0x3d0900",
+  });
 
   equal(BigInt(await rpc.send("eth_chainId", [])), BigInt(SEPOLIA));
   const owner = Wallet.createRandom(),
@@ -359,7 +372,10 @@ const call = (from, to, iface, fn, args, value = 0n) => ({
       const result = simulation[i].calls[j];
       equal(
         result.status,
-        step === "refuse agent signer change" || (step === "settle" && result.status === "0x0") ? "0x0" : "0x1",
+        step === "refuse agent signer change" ||
+          (step === "settle" && result.status === "0x0")
+          ? "0x0"
+          : "0x1",
         step +
           " failed at simulated gas " +
           Number(BigInt(result.gasUsed)) +
@@ -384,11 +400,27 @@ const call = (from, to, iface, fn, args, value = 0n) => ({
   if (observed.settle.status === "0x0") {
     const raw = observed.settle.error?.data || observed.settle.returnData;
     const reason = typeof raw === "string" ? tab.parseError(raw) : null;
-    if (reason?.name !== "OverBudget") throw Error("Settlement failed outside the signed budget check.");
-    equal(tokens.decodeFunctionResult("balanceOf", observed["read payout"].returnData)[0], 0n);
+    if (reason?.name !== "OverBudget")
+      throw Error("Settlement failed outside the signed budget check.");
+    equal(
+      tokens.decodeFunctionResult(
+        "balanceOf",
+        observed["read payout"].returnData,
+      )[0],
+      0n,
+    );
     equal(observed.settle.logs.length, 0);
-    return {state:"over_cap", baseBlock:anchor.number, registeredInSimulation:name, ensSignerVerified:true,
-      cost:String(reason.args.required), cap:String(maxWeth), swaps:0, paidUSDC:"0.00", debits:[]};
+    return {
+      state: "over_cap",
+      baseBlock: anchor.number,
+      registeredInSimulation: name,
+      ensSignerVerified: true,
+      cost: String(reason.args.required),
+      cap: String(maxWeth),
+      swaps: 0,
+      paidUSDC: "0.00",
+      debits: [],
+    };
   }
   equal(
     tokens.decodeFunctionResult(
@@ -402,10 +434,7 @@ const call = (from, to, iface, fn, args, value = 0n) => ({
       .filter((l) => l.address.toLowerCase() === settlement.toLowerCase())
       .map((l) => tab.parseLog(l));
   equal(events.filter((e) => e?.name === "Contribution").length, 3);
-  equal(
-    events.find((e) => e?.name === "InvoicePaid").args.invoice,
-    digest,
-  );
+  equal(events.find((e) => e?.name === "InvoicePaid").args.invoice, digest);
   equal(
     logs.filter(
       (l) =>
@@ -413,8 +442,26 @@ const call = (from, to, iface, fn, args, value = 0n) => ({
     ).length,
     1,
   );
-  const debits = events.filter(e => e?.name === "Contribution").map(e => ({payer:e.args.payer, token:e.args.token, spent:String(e.args.spent)}));
-  return {state:"paid", baseBlock:anchor.number, registeredInSimulation:name, ensSignerVerified:true,
-    endpointVerified:true, agentAddressChangeRejected:true, pool:pair, swaps:1, paidUSDC:"90.00",
-    cost:debits[2].spent, cap:String(maxWeth), debits, settlementGas:Number(BigInt(observed.settle.gasUsed))};
+  const debits = events
+    .filter((e) => e?.name === "Contribution")
+    .map((e) => ({
+      payer: e.args.payer,
+      token: e.args.token,
+      spent: String(e.args.spent),
+    }));
+  return {
+    state: "paid",
+    baseBlock: anchor.number,
+    registeredInSimulation: name,
+    ensSignerVerified: true,
+    endpointVerified: true,
+    agentAddressChangeRejected: true,
+    pool: pair,
+    swaps: 1,
+    paidUSDC: "90.00",
+    cost: debits[2].spent,
+    cap: String(maxWeth),
+    debits,
+    settlementGas: Number(BigInt(observed.settle.gasUsed)),
+  };
 }

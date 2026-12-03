@@ -1,1 +1,84 @@
-.document-head p,.panel p,#result,#relayNote{color:var(--muted);line-height:1.55}.proof{color:var(--violet);text-decoration:none}.proof:hover{text-decoration:underline}.trial-person{display:grid;grid-template-columns:42px minmax(0,1fr) auto;align-items:center;gap:12px;padding:15px 0;border-top:1px solid var(--line)}.trial-person:first-child{border:0}.trial-person .avatar{display:grid;place-items:center;height:38px;width:38px;background:var(--lav);color:var(--violet);font-weight:700;border-radius:12px}.trial-person small{display:block;color:var(--muted)}.trial-person output{font:12px var(--mono);text-align:right}.trial-footer{margin:0 auto;max-width:1192px;padding:12px 40px 32px;color:var(--muted);font:12px var(--mono)}#identity,#result,#relayNote{overflow-wrap:anywhere}#result{min-height:3em}#liveActions{padding-top:18px;border-top:1px solid var(--line)}#liveActions button{width:100%;margin-top:8px}.action-card>label{display:block;margin-top:20px}.action-card select{width:100%;height:44px;padding:8px;border:1px solid var(--line);border-radius:7px;background:var(--paper)}#result[data-state=paid]{color:var(--green)}#result[data-state=over_cap]{color:#925322}
+.document-head p,
+.panel p,
+#result,
+#relayNote {
+  color: var(--muted);
+  line-height: 1.55;
+}
+.proof {
+  color: var(--violet);
+  text-decoration: none;
+}
+.proof:hover {
+  text-decoration: underline;
+}
+.trial-person {
+  display: grid;
+  grid-template-columns: 42px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 12px;
+  padding: 15px 0;
+  border-top: 1px solid var(--line);
+}
+.trial-person:first-child {
+  border: 0;
+}
+.trial-person .avatar {
+  display: grid;
+  place-items: center;
+  height: 38px;
+  width: 38px;
+  background: var(--lav);
+  color: var(--violet);
+  font-weight: 700;
+  border-radius: 12px;
+}
+.trial-person small {
+  display: block;
+  color: var(--muted);
+}
+.trial-person output {
+  font: 12px var(--mono);
+  text-align: right;
+}
+.trial-footer {
+  margin: 0 auto;
+  max-width: 1192px;
+  padding: 12px 40px 32px;
+  color: var(--muted);
+  font: 12px var(--mono);
+}
+#identity,
+#result,
+#relayNote {
+  overflow-wrap: anywhere;
+}
+#result {
+  min-height: 3em;
+}
+#liveActions {
+  padding-top: 18px;
+  border-top: 1px solid var(--line);
+}
+#liveActions button {
+  width: 100%;
+  margin-top: 8px;
+}
+.action-card > label {
+  display: block;
+  margin-top: 20px;
+}
+.action-card select {
+  width: 100%;
+  height: 44px;
+  padding: 8px;
+  border: 1px solid var(--line);
+  border-radius: 7px;
+  background: var(--paper);
+}
+#result[data-state="paid"] {
+  color: var(--green);
+}
+#result[data-state="over_cap"] {
+  color: #925322;
+}
