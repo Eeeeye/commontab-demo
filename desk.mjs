@@ -30,6 +30,7 @@ import {
 } from "./sepolia-network.mjs";
 
 const $ = (id) => document.getElementById(id);
+const revision = new URL(import.meta.url).search;
 const connection = new FetchRequest(PUBLIC_RPC);
 connection.timeout = 35000;
 const rpc = new JsonRpcProvider(connection, SEPOLIA, {
@@ -117,7 +118,7 @@ function lock(active) {
     "practice",
     "send",
   ])
-    $(key).disabled = active;
+    if ($(key)) $(key).disabled = active;
 }
 function message(e) {
   return e?.error?.message || e?.shortMessage || e?.message || String(e);
@@ -218,10 +219,11 @@ async function configure() {
   $("mode").textContent = liveMode
     ? "Return to the 90 USDC replay"
     : "Open the live 0.90 USDC invoice";
-  $("practice").textContent =
-    mode === "practice"
-      ? "Replay the mined 90 USDC payment"
-      : "Try with fresh practice wallets";
+  if ($("practice"))
+    $("practice").textContent =
+      mode === "practice"
+        ? "Replay the mined 90 USDC payment"
+        : "Try with fresh practice wallets";
   $("relayNote").textContent = liveMode
     ? "Three project test wallets cover the shares. A volunteer relayer pays only Sepolia testnet gas."
     : "";
@@ -414,12 +416,13 @@ function switchMode(next) {
   });
 }
 $("mode").onclick = () => switchMode(mode === "live" ? "replay" : "live");
-$("practice").onclick = () =>
-  switchMode(mode === "practice" ? "replay" : "practice");
+$("practice")?.addEventListener("click", () =>
+  switchMode(mode === "practice" ? "replay" : "practice"),
+);
 async function init() {
   lock(true);
   [release, artifact] = await Promise.all([
-    json("./site.json"),
+    json("./site.json" + revision),
     json("./CommonTab.json"),
   ]);
   if (release.active) {
