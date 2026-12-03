@@ -13,21 +13,22 @@ import {
   toQuantity,
   verifyTypedData,
 } from "./ethers.js";
-import { simulatePreview } from "./sepolia-preview.mjs?release=6c0ae14584a6";
+import { simulatePreview } from "./sepolia-preview.mjs?release=9070299afbe3";
+import { bindSignerPanel } from "./ens-panel.mjs?release=9070299afbe3";
 import {
   domainFor,
   invoiceTypes,
   invoiceId,
   rosterFor,
   memoFor,
-} from "./protocol.mjs?release=6c0ae14584a6";
+} from "./protocol.mjs?release=9070299afbe3";
 import {
   SEPOLIA,
   PUBLIC_RPC,
   SEPOLIA_ROUTER,
   SEPOLIA_USDC,
   RESOLVER,
-} from "./sepolia-network.mjs?release=6c0ae14584a6";
+} from "./sepolia-network.mjs?release=9070299afbe3";
 
 const $ = (id) => document.getElementById(id);
 const revision = new URL(import.meta.url).search;
@@ -481,6 +482,8 @@ $("mode").onclick = () => switchMode(mode === "live" ? "practice" : "live");
 $("practice")?.addEventListener("click", () =>
   switchMode(mode === "practice" ? "replay" : "practice"),
 );
+bindSignerPanel(rpc, () => artifact || json("./CommonTab.json"));
+
 async function init() {
   lock(true);
   [release, artifact] = await Promise.all([

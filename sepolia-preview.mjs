@@ -6,6 +6,7 @@ import {
   ZeroAddress,
   ZeroHash,
   dnsEncode,
+  formatUnits,
   getCreateAddress,
   hexlify,
   id,
@@ -24,7 +25,7 @@ import {
   pledgeFor,
   pledgeTypes,
   rosterFor,
-} from "./protocol.mjs?release=6c0ae14584a6";
+} from "./protocol.mjs?release=9070299afbe3";
 
 import {
   SEPOLIA,
@@ -35,7 +36,7 @@ import {
   factoryAddress,
   resolverImplementation,
   ensFeeToken,
-} from "./sepolia-network.mjs?release=6c0ae14584a6";
+} from "./sepolia-network.mjs?release=9070299afbe3";
 function equal(actual, expected, description = "Unexpected Sepolia result") {
   if (actual !== expected) throw Error(description);
 }
@@ -211,7 +212,7 @@ export async function preparePreview(
   );
   const ownerFunds = { balance: toQuantity(fundingValue + parseEther("5")) };
   const market = [];
-  if (watchMarket) {
+  if (watchMarket || maxWeth === null) {
     const quote = call(
       deployer.address,
       SEPOLIA_ROUTER,
@@ -219,33 +220,34 @@ export async function preparePreview(
       "getAmountsIn",
       [wethShare, outPath],
     );
-    market.push(
-      [
-        "approve market trade",
-        call(owner.address, SEPOLIA_USDC, tokens, "approve", [
-          SEPOLIA_ROUTER,
-          marketAmount,
-        ]),
-      ],
-      [
-        "market trade",
-        call(
-          owner.address,
-          SEPOLIA_ROUTER,
-          router.interface,
-          "swapExactTokensForTokens",
-          [
+    if (watchMarket)
+      market.push(
+        [
+          "approve market trade",
+          call(owner.address, SEPOLIA_USDC, tokens, "approve", [
+            SEPOLIA_ROUTER,
             marketAmount,
-            1n,
-            [SEPOLIA_USDC, wrapped],
+          ]),
+        ],
+        [
+          "market trade",
+          call(
             owner.address,
-            invoice.deadline,
-          ],
-        ),
-      ],
-      ["updated quote", quote],
-    );
-    // Use two measured router quotes to set one cap before any payer signs.
+            SEPOLIA_ROUTER,
+            router.interface,
+            "swapExactTokensForTokens",
+            [
+              marketAmount,
+              1n,
+              [SEPOLIA_USDC, wrapped],
+              owner.address,
+              invoice.deadline,
+            ],
+          ),
+        ],
+        ["updated quote", quote],
+      );
+    // Measure after funding so the cap reflects the pool the payers will use.
     const [prices] = await rpc.send("eth_simulateV1", [
       {
         blockStateCalls: [
@@ -258,17 +260,21 @@ export async function preparePreview(
       toQuantity(anchor.number),
     ]);
     if (prices.calls.some((tx) => tx.status !== "0x1"))
-      throw Error("Could not prepare the two pool quotes.");
+      throw Error("Could not read the practice pool quote.");
     const price = (tx) =>
       router.interface.decodeFunctionResult(
         "getAmountsIn",
         tx.returnData,
       )[0][0];
-    const high = price(prices.calls[1]),
-      low = price(prices.calls.at(-1));
-    maxWeth = (low + high) / 2n;
-    if (!(low <= maxWeth && maxWeth < high))
-      throw Error("The market move did not cross a spending limit.");
+    const high = price(prices.calls[1]);
+    if (watchMarket) {
+      const low = price(prices.calls.at(-1));
+      maxWeth = (low + high) / 2n;
+      if (!(low <= maxWeth && maxWeth < high))
+        throw Error("The market move did not cross a spending limit.");
+    } else {
+      maxWeth = high + high / 10n + 1n;
+    }
   }
   const merchantSig = await merchant.signTypedData(
     domain,
@@ -461,6 +467,8 @@ export async function preparePreview(
     name,
     endpoint,
     signer: merchant.address,
+    nameOwner: owner.address,
+    recordResolver,
     payee,
     settlement,
     pair,
@@ -472,35 +480,15 @@ export async function preparePreview(
   };
 }
 
-export async function executePreview(
-  rpc,
-  contractArtifact,
-  plan,
-  phase = "initial",
-) {
+export async function simulateBlocks(rpc, plan, groups) {
   const anchor = await rpc.getBlock(plan.baseBlock);
   if (anchor?.hash !== plan.baseHash)
     throw Error("The original Sepolia block changed. Start a new trial.");
-  const { prep, execution, settlementChecks, market } = plan;
-  const tab = new Interface(contractArtifact.abi);
-  const stable = new Interface([
-    "function balanceOf(address) view returns(uint256)",
-  ]);
-  const universal = new Interface([
-    "function resolve(bytes,bytes) view returns(bytes,address)",
-  ]);
-  const records = new Interface([
-    "function text(bytes32,string) view returns(string)",
-  ]);
-  const pairSwap = id("Swap(address,uint256,uint256,uint256,uint256,address)");
   equal(
-    keccak256(settlementChecks[0][1].data),
+    keccak256(plan.settlementChecks[0][1].data),
     plan.authorization,
     "The original signed calldata changed.",
   );
-  const groups = [prep, [...execution, ...settlementChecks]];
-  if (phase !== "initial") groups.push(market);
-  if (phase === "settle") groups.push(settlementChecks);
   const simulation = await rpc.send("eth_simulateV1", [
     {
       validation: false,
@@ -516,7 +504,8 @@ export async function executePreview(
     },
     toQuantity(plan.baseBlock),
   ]);
-  const results = groups.map((steps, i) => {
+  equal(simulation.length, groups.length, "Missing simulated Sepolia block.");
+  return groups.map((steps, i) => {
     const observed = {};
     equal(simulation[i].calls.length, steps.length);
     steps.forEach(([step], j) => {
@@ -537,7 +526,15 @@ export async function executePreview(
     });
     return observed;
   });
-  const opened = results[1];
+}
+
+export function verifyMerchantRecords(tab, plan, opened) {
+  const universal = new Interface([
+    "function resolve(bytes,bytes) view returns(bytes,address)",
+  ]);
+  const records = new Interface([
+    "function text(bytes32,string) view returns(string)",
+  ]);
   const [data] = universal.decodeFunctionResult(
     "resolve",
     opened["read endpoint"].returnData,
@@ -550,8 +547,39 @@ export async function executePreview(
     )[0],
     plan.signer,
   );
-  const amountAt = (block, step) =>
-    stable.decodeFunctionResult("balanceOf", block[step].returnData)[0];
+}
+
+const stable = new Interface([
+  "function balanceOf(address) view returns(uint256)",
+]);
+const amountAt = (block, step) =>
+  stable.decodeFunctionResult("balanceOf", block[step].returnData)[0];
+
+export function verifyNoDebits(plan, observed) {
+  equal(amountAt(observed, "read payout"), 0n);
+  equal(observed.settle.logs.length, 0);
+  plan.members.forEach((m, i) =>
+    equal(
+      amountAt(observed, "balance " + i),
+      BigInt(i === 2 ? plan.cap : m.share),
+    ),
+  );
+}
+
+export async function executePreview(
+  rpc,
+  contractArtifact,
+  plan,
+  phase = "initial",
+) {
+  const { prep, execution, settlementChecks, market } = plan;
+  const tab = new Interface(contractArtifact.abi);
+  const groups = [prep, [...execution, ...settlementChecks]];
+  if (phase !== "initial") groups.push(market);
+  if (phase === "settle") groups.push(settlementChecks);
+  const results = await simulateBlocks(rpc, plan, groups);
+  const opened = results[1];
+  verifyMerchantRecords(tab, plan, opened);
   const facts = {
     baseBlock: plan.baseBlock,
     registeredInSimulation: plan.name,
@@ -568,14 +596,7 @@ export async function executePreview(
       throw Error("Settlement failed outside the signed budget check.");
     equal(reason.args.payer, plan.members[2].address);
     equal(reason.args.cap, BigInt(plan.cap));
-    equal(amountAt(opened, "read payout"), 0n);
-    equal(opened.settle.logs.length, 0);
-    plan.members.forEach((m, i) =>
-      equal(
-        amountAt(opened, "balance " + i),
-        BigInt(i === 2 ? plan.cap : m.share),
-      ),
-    );
+    verifyNoDebits(plan, opened);
     waiting = {
       ...facts,
       state: "over_cap",
@@ -600,6 +621,13 @@ export async function executePreview(
     if (phase === "quote") return { ...waiting, nextQuote: String(nextQuote) };
   }
   const observed = phase === "settle" ? results[3] : opened;
+  const receipt = verifyPaidSettlement(tab, plan, observed);
+  if (nextQuote !== undefined) equal(nextQuote, BigInt(receipt.cost));
+  return { ...facts, ...receipt };
+}
+
+export function verifyPaidSettlement(tab, plan, observed) {
+  const pairSwap = id("Swap(address,uint256,uint256,uint256,uint256,address)");
   equal(
     observed.settle.status,
     "0x1",
@@ -611,7 +639,9 @@ export async function executePreview(
       .filter((l) => l.address.toLowerCase() === plan.settlement.toLowerCase())
       .map((l) => tab.parseLog(l));
   equal(events.filter((e) => e?.name === "Contribution").length, 3);
-  const paid = events.find((e) => e?.name === "InvoicePaid");
+  const payments = events.filter((e) => e?.name === "InvoicePaid");
+  equal(payments.length, 1, "Expected exactly one merchant payment.");
+  const [paid] = payments;
   equal(paid?.args.invoice, plan.digest);
   equal(paid.args.payee, plan.payee);
   equal(paid.args.total, BigInt(plan.total));
@@ -625,25 +655,28 @@ export async function executePreview(
   );
   const debits = events
     .filter((e) => e?.name === "Contribution")
-    .map((e) => ({
-      payer: e.args.payer,
-      token: e.args.token,
-      spent: String(e.args.spent),
-    }));
+    .map((e, i) => {
+      equal(e.args.invoice, plan.digest);
+      equal(e.args.share, BigInt(plan.members[i].share));
+      return {
+        payer: e.args.payer,
+        token: e.args.token,
+        spent: String(e.args.spent),
+      };
+    });
   debits.forEach((d, i) => {
     equal(d.payer, plan.members[i].address);
     const initial = BigInt(i === 2 ? plan.cap : plan.members[i].share);
     equal(amountAt(observed, "balance " + i), initial - BigInt(d.spent));
   });
-  if (nextQuote !== undefined) equal(nextQuote, BigInt(debits[2].spent));
+  const [units, decimals] = formatUnits(paid.args.total, 6).split(".");
   return {
-    ...facts,
     state: "paid",
     endpointVerified: true,
     agentAddressChangeRejected: true,
     pool: plan.pair,
     swaps: 1,
-    paidUSDC: "90.00",
+    paidUSDC: units + "." + decimals.padEnd(2, "0"),
     cost: debits[2].spent,
     debits,
     settlementGas: Number(BigInt(observed.settle.gasUsed)),

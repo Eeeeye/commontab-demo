@@ -161,6 +161,50 @@
 #newAgent {
   margin-top: 10px;
 }
+.ens-trial {
+  scroll-margin-top: 18px;
+}
+#ensStatus:not(:empty) {
+  margin-top: 14px;
+  color: var(--ink);
+}
+.ens-receipts {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+  margin: 16px 0;
+}
+.ens-receipts > div {
+  padding: 11px 14px;
+  border-left: 3px solid var(--line);
+  background: var(--base);
+}
+.ens-receipts .ens-refusal {
+  border-color: #a86031;
+}
+.ens-receipts [data-paid] {
+  border-color: var(--green);
+}
+.ens-receipts h3 {
+  margin: 0 0 4px;
+  font-size: 13px;
+  color: var(--muted);
+}
+.ens-receipts strong {
+  font-size: 18px;
+}
+.ens-receipts code {
+  margin-left: 4px;
+  font: 11px var(--mono);
+  color: #855128;
+}
+.ens-receipts p {
+  font-size: 13px;
+  margin-top: 4px;
+}
+#ensEvidence {
+  margin: 12px 0;
+}
 @media (max-width: 650px) {
   .agent-intro {
     align-items: flex-start;
@@ -170,6 +214,10 @@
   #agentSteps {
     grid-template-columns: 1fr;
     gap: 10px;
+  }
+  .ens-receipts {
+    grid-template-columns: 1fr;
+    gap: 8px;
   }
   .hands-off dl {
     grid-template-columns: 1fr;
