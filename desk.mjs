@@ -12,22 +12,22 @@ import {
   namehash,
   toQuantity,
   verifyTypedData,
-} from "ethers";
-import { simulatePreview } from "./sepolia-preview.mjs";
+} from "./ethers.js";
+import { simulatePreview } from "./sepolia-preview.mjs?release=6c0ae14584a6";
 import {
   domainFor,
   invoiceTypes,
   invoiceId,
   rosterFor,
   memoFor,
-} from "./protocol.mjs";
+} from "./protocol.mjs?release=6c0ae14584a6";
 import {
   SEPOLIA,
   PUBLIC_RPC,
   SEPOLIA_ROUTER,
   SEPOLIA_USDC,
   RESOLVER,
-} from "./sepolia-network.mjs";
+} from "./sepolia-network.mjs?release=6c0ae14584a6";
 
 const $ = (id) => document.getElementById(id);
 const revision = new URL(import.meta.url).search;
@@ -179,7 +179,25 @@ async function configure() {
   const share = sample?.members[2].share || "30000000";
   if (mode === "replay") reference = release.receipt.block - 1;
   else if (liveMode) reference = await rpc.getBlockNumber();
-  else reference = (await rpc.getBlock("safe")).number;
+  else reference = await rpc.getBlockNumber();
+  if (mode === "replay") {
+    // Some public nodes serve historical eth_call but prune eth_simulateV1 state.
+    await rpc.send("eth_simulateV1", [
+      {
+        blockStateCalls: [
+          {
+            calls: [
+              {
+                to: release.settlement,
+                data: tab.interface.encodeFunctionData("quoteWeth", [share]),
+              },
+            ],
+          },
+        ],
+      },
+      toQuantity(reference),
+    ]);
+  }
   const wrapped = await router.WETH();
   const [quoted] = await router.getAmountsIn(share, [wrapped, SEPOLIA_USDC], {
     blockTag: reference,
@@ -212,7 +230,9 @@ async function configure() {
       " signs this invoice. Its current ENS record points to the published merchant card."
     : "This practice invoice uses a temporary ENSv2 name and disposable wallets." +
       (release.active
-        ? " The mined payment used " + release.name + "."
+        ? " The original payment was signed by " +
+          release.name +
+          ". Its current ENS records and signatures have been verified."
         : " The persistent merchant name is awaiting deployment.");
   $("block").textContent = "Block " + reference.toLocaleString("en-US");
   $("summary").textContent = "Two USDC shares and one WETH share";
@@ -223,7 +243,7 @@ async function configure() {
   if (release.active)
     $("proof").href = "https://sepolia.etherscan.io/tx/" + release.receipt.hash;
   $("mode").textContent = liveMode
-    ? "Return to the 90 USDC replay"
+    ? "Return to the 90 USDC trial"
     : "Open the live 0.90 USDC invoice";
   if ($("practice"))
     $("practice").textContent =
@@ -335,9 +355,32 @@ async function run() {
   );
   try {
     const selected = options[$("capSelect").selectedIndex];
-    const r = sample
-      ? await trialOnDeployment(selected)
-      : await simulatePreview(rpc, artifact, BigInt(selected.maxInput));
+    let r;
+    if (sample) {
+      try {
+        r = await trialOnDeployment(selected);
+      } catch (error) {
+        if (
+          mode !== "replay" ||
+          !/historical state|missing trie node|state (?:is )?(?:unavailable|not available)|pruned/i.test(
+            message(error),
+          )
+        )
+          throw error;
+        await changeMode("practice");
+        lock(true);
+        // Carry over the visitor's exact maximum when the node loses the archive block.
+        options.push({ maxInput: selected.maxInput });
+        $("capSelect").add(
+          new Option(
+            formatWeth(selected.maxInput) + " WETH",
+            selected.maxInput,
+          ),
+        );
+        $("capSelect").selectedIndex = options.length - 1;
+      }
+    }
+    if (!r) r = await simulatePreview(rpc, artifact, BigInt(selected.maxInput));
     $("debits").textContent = r.debits.length + " / 3";
     $("swaps").textContent = r.swaps;
     $("received").textContent = r.paidUSDC + " USDC";
@@ -423,7 +466,7 @@ async function changeMode(next) {
     mode = "practice";
     await configure();
     status(
-      "Historical pool state is unavailable. This trial uses fresh wallets at the latest safe Sepolia block. The mined receipt is linked above.",
+      "The node no longer serves that historical simulation. This trial uses fresh practice wallets at a recent Sepolia block. The original receipt is linked above.",
     );
   }
 }
@@ -434,7 +477,7 @@ function switchMode(next) {
     $("run").disabled = true;
   });
 }
-$("mode").onclick = () => switchMode(mode === "live" ? "replay" : "live");
+$("mode").onclick = () => switchMode(mode === "live" ? "practice" : "live");
 $("practice")?.addEventListener("click", () =>
   switchMode(mode === "practice" ? "replay" : "practice"),
 );
@@ -464,7 +507,7 @@ async function init() {
     tab = new Contract(release.settlement, artifact.abi, rpc);
     await verifyName();
   }
-  await changeMode(release.active ? "replay" : "practice");
+  await changeMode("practice");
 }
 init().catch((e) => {
   status("Could not open the desk. " + message(e));

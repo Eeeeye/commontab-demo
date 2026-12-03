@@ -88,3 +88,90 @@
 #result[data-state="over_cap"] {
   color: #925322;
 }
+.hands-off {
+  margin-bottom: 22px;
+}
+.agent-intro {
+  display: flex;
+  gap: 22px;
+  align-items: center;
+  justify-content: space-between;
+}
+.agent-intro p {
+  margin-top: 6px;
+  max-width: 62ch;
+}
+.agent-intro .primary {
+  width: auto;
+  flex-shrink: 0;
+  margin: 0;
+  padding: 12px 19px;
+}
+.hands-off .trial-note {
+  margin-top: 12px;
+  font-size: 13px;
+}
+#agentStatus:not(:empty) {
+  margin-top: 12px;
+  font-weight: 580;
+  color: var(--ink);
+}
+#agentSteps {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 16px;
+  list-style: none;
+  padding: 0;
+  margin: 17px 0;
+}
+#agentSteps li {
+  border-top: 2px solid var(--line);
+  padding-top: 8px;
+}
+#agentSteps li[data-done] {
+  border-color: var(--green);
+}
+#agentSteps span {
+  display: block;
+  margin-top: 4px;
+  color: var(--muted);
+  font-size: 13px;
+}
+.hands-off details {
+  font-size: 13px;
+}
+.hands-off summary {
+  color: var(--violet);
+  cursor: pointer;
+  width: fit-content;
+}
+.hands-off dl {
+  display: grid;
+  grid-template-columns: max-content minmax(0, 1fr);
+  gap: 6px 14px;
+}
+.hands-off dt {
+  color: var(--muted);
+}
+.hands-off dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+  font: 12px/1.5 var(--mono);
+}
+#newAgent {
+  margin-top: 10px;
+}
+@media (max-width: 650px) {
+  .agent-intro {
+    align-items: flex-start;
+    flex-direction: column;
+    gap: 12px;
+  }
+  #agentSteps {
+    grid-template-columns: 1fr;
+    gap: 10px;
+  }
+  .hands-off dl {
+    grid-template-columns: 1fr;
+  }
+}

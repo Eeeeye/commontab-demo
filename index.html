@@ -6,8 +6,8 @@
     <meta name="theme-color" content="#f6f6f0" />
     <title>CommonTab · Group payment desk</title>
     <link rel="icon" href="./mark.svg" />
-    <link rel="stylesheet" href="./style.css" />
-    <link rel="stylesheet" href="./desk.css" />
+    <link rel="stylesheet" href="./style.css?release=6c0ae14584a6" />
+    <link rel="stylesheet" href="./desk.css?release=6c0ae14584a6" />
     <script type="importmap">
       { "imports": { "ethers": "./ethers.js" } }
     </script>
@@ -38,6 +38,62 @@
           >View onchain payment ↗</a
         >
       </div>
+      <section class="panel hands-off" aria-labelledby="agentTitle">
+        <div class="agent-intro">
+          <div>
+            <h2 id="agentTitle">Sign once and leave</h2>
+            <p>
+              Three wallets sign a studio deposit. The agent waits for a price
+              within budget, then pays while the wallets are offline.
+            </p>
+          </div>
+          <button id="startAgent" class="primary" disabled>
+            Start agent trial
+          </button>
+        </div>
+        <p class="trial-note">
+          No wallet needed. A controlled trade moves the price in a read-only
+          Sepolia simulation.
+        </p>
+        <p id="agentStatus" role="status" aria-live="polite"></p>
+        <ol id="agentSteps" hidden>
+          <li>
+            <strong>Signed once</strong
+            ><span id="signedStep">Preparing three authorizations…</span>
+          </li>
+          <li>
+            <strong>Agent waits</strong
+            ><span id="waitingStep">Checking the signed cap…</span>
+          </li>
+          <li>
+            <strong>Agent pays</strong
+            ><span id="paidStep">Waiting for an affordable quote…</span>
+          </li>
+        </ol>
+        <details id="agentDetails" hidden>
+          <summary>Inspect this signed order</summary>
+          <dl>
+            <dt>Invoice ID</dt>
+            <dd id="agentInvoice"></dd>
+            <dt>Signed payment calldata hash</dt>
+            <dd id="agentAuthorization"></dd>
+            <dt>Sepolia base block</dt>
+            <dd id="agentBlock"></dd>
+            <dt>Settlement verified at</dt>
+            <dd id="agentTime"></dd>
+          </dl>
+          <a
+            class="proof"
+            href="https://github.com/Eeeeye/commontab-demo/actions/workflows/agent-trial.yml"
+            target="_blank"
+            rel="noopener"
+            >Independent browserless run ↗</a
+          >
+        </details>
+        <button type="button" id="newAgent" class="secondary" hidden>
+          Start with a new order
+        </button>
+      </section>
       <div class="layout">
         <div class="main-column">
           <section class="total-card">
@@ -153,6 +209,7 @@
       </div>
     </main>
     <footer class="trial-footer">CommonTab · ETHGlobal Agentic Markets</footer>
-    <script type="module" src="./desk.mjs?release=cde307228b1e"></script>
+    <script type="module" src="./desk.mjs?release=6c0ae14584a6"></script>
+    <script type="module" src="./agent-panel.mjs?release=6c0ae14584a6"></script>
   </body>
 </html>

@@ -1,0 +1,25 @@
+name: Browserless payment trial
+on:
+  push:
+    branches: [main]
+    paths:
+      - "*.mjs"
+      - "CommonTab.json"
+      - ".github/scripts/agent-trial.mjs"
+      - ".github/workflows/agent-trial.yml"
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  verify-payment:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Verify three signatures, waiting and automatic settlement
+        run: node .github/scripts/agent-trial.mjs

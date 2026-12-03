@@ -4,7 +4,7 @@ import {
   keccak256,
   toUtf8Bytes,
   getAddress,
-} from "ethers";
+} from "./ethers.js";
 
 export const invoiceTypes = {
   Invoice: [
