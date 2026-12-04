@@ -21,3 +21,17 @@ A Polygon wallet holds 126 USDC.e. Can its owner deposit 100 into Kraken or use 
 - [Uniswap v3 deployments on Polygon](https://developers.uniswap.org/docs/protocols/v3/deployments/v3-polygon-deployments). Quotes compare successful direct-pool fee tiers on one block for the exact shortfall. The input cap allows 0.5% price movement. Network gas is separate.
 - [rehearsal.mjs](./rehearsal.mjs) calls eth_simulateV1 with synthetic balances in an isolated hypothetical block. It checks ERC-20 approval, exactOutputSingle on SwapRouter02, the pool Swap event and both balance deltas. The app never requests a signature or submits a transaction. The default [captured evidence](./chain-evidence.json) includes the simulated result. Live queries and recorded replays are labeled independently.
 - The first view uses a captured block for instant playback. “Check compatibility” re-reads public RPCs. Exact matching captures can be replayed during a network outage. Other inputs with unavailable evidence yield an explicit hold or a balance estimate. Live exchange accounts, actual deposits and gas balances are outside the demo.
+
+## Verify the integrations
+
+- [ENSv2 record resolution](https://github.com/Eeeeye/commontab-demo/blob/61bfd61638684c81bde31fd1b341f293aafdc931/assetcheck/network.mjs#L106-L132) and [directory signature verification](https://github.com/Eeeeye/commontab-demo/blob/61bfd61638684c81bde31fd1b341f293aafdc931/assetcheck/network.mjs#L49-L62)
+- [Uniswap v3 exact-output quotes](https://github.com/Eeeeye/commontab-demo/blob/61bfd61638684c81bde31fd1b341f293aafdc931/assetcheck/network.mjs#L174-L211) and [SwapRouter02 rehearsal with balance checks](https://github.com/Eeeeye/commontab-demo/blob/61bfd61638684c81bde31fd1b341f293aafdc931/assetcheck/rehearsal.mjs#L49-L132)
+- [Developer feedback](https://github.com/Eeeeye/commontab-demo/blob/main/FEEDBACK.md) and [compatibility tests](https://github.com/Eeeeye/commontab-demo/blob/main/test/assetcheck.test.mjs)
+
+The public repository contains the files served to judges. To run it locally, clone it, run `python3 -m http.server 8080` in its root, then open `http://localhost:8080/assetcheck/`. For the regression suite, run `pnpm install --ignore-scripts` followed by `pnpm test` in that root.
+
+## Build history and AI assistance
+
+During Agentic Markets the project evolved from CommonTab into TokenFit. TokenFit reused the ENS name and browser model assets from the earlier prototypes built during this event. The asset-compatibility planner, notice cross-check, Polygon market reads, exact-output quotes, and swap rehearsal are TokenFit work. The public repository retains the sequence of demo releases. [Release history](https://github.com/Eeeeye/commontab-demo/commits/main/)
+
+The entrant selected the wallet problem, challenged proposals that a price script could solve, and requested a working demo showing where an agent could save users research. OpenAI Codex wrote the TokenFit interface, decision logic, notice worker, network integration, read-only rehearsal and automated tests under that direction, and helped with release verification and documentation. At runtime, FLAN-T5-small selects evidence from English notices in the browser. The app checks contract addresses and token amounts with deterministic code. The build uses ethers.js, Transformers.js and ONNX Runtime.
