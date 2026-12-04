@@ -9,6 +9,7 @@
   "signatureScheme": "EIP-712",
   "interactiveDemo": "https://eeeeye.github.io/commontab-demo/",
   "authorizedInvoices": "https://eeeeye.github.io/commontab-demo/site.json",
+  "assetDirectory": "https://eeeeye.github.io/commontab-demo/assetcheck/directory.json",
   "coordinator": {
     "model": "google/flan-t5-small",
     "entryPoint": "https://eeeeye.github.io/commontab-demo/#payment-agent",

@@ -1,0 +1,162 @@
+{
+  "identity": {
+    "signer": "0x85d03036A334cd479Afa1a595fFbC38eb19d00c1",
+    "endpoint": "https://eeeeye.github.io/commontab-demo/merchant.json",
+    "block": 12272009,
+    "time": "2026-12-04T21:45:48.000Z",
+    "chain": 11155111
+  },
+  "market": {
+    "address": "0xF25212E676D1F7F89Cd72fFEe66158f541246445",
+    "asset": "0x2791Bca1f2de4661ED88A30C99A7a9449Aa84174",
+    "method": "baseToken()",
+    "paused": false,
+    "block": 98476844,
+    "time": "2026-12-04T21:45:56.000Z",
+    "chain": 137
+  },
+  "quotes": [
+    {
+      "from": "bridged",
+      "out": "native",
+      "amountOut": "100000000",
+      "fee": 100,
+      "amountIn": "100010877",
+      "tiers": [
+        {
+          "fee": 100,
+          "amountIn": "100010877"
+        },
+        {
+          "fee": 500,
+          "amountIn": "100050923"
+        }
+      ],
+      "block": 98476844,
+      "time": "2026-12-04T21:45:56.000Z",
+      "chain": 137
+    },
+    {
+      "from": "bridged",
+      "out": "native",
+      "amountOut": "60000000",
+      "fee": 100,
+      "amountIn": "60006524",
+      "tiers": [
+        {
+          "fee": 100,
+          "amountIn": "60006524"
+        },
+        {
+          "fee": 500,
+          "amountIn": "60030416"
+        }
+      ],
+      "block": 98476845,
+      "time": "2026-12-04T21:45:58.000Z",
+      "chain": 137
+    },
+    {
+      "from": "bridged",
+      "out": "native",
+      "amountOut": "25000000",
+      "fee": 100,
+      "amountIn": "25002718",
+      "tiers": [
+        {
+          "fee": 100,
+          "amountIn": "25002718"
+        },
+        {
+          "fee": 500,
+          "amountIn": "25012624"
+        }
+      ],
+      "block": 98476845,
+      "time": "2026-12-04T21:45:58.000Z",
+      "chain": 137
+    },
+    {
+      "from": "native",
+      "out": "bridged",
+      "amountOut": "100000000",
+      "fee": 100,
+      "amountIn": "100009148",
+      "tiers": [
+        {
+          "fee": 100,
+          "amountIn": "100009148"
+        },
+        {
+          "fee": 500,
+          "amountIn": "100050280"
+        }
+      ],
+      "block": 98476846,
+      "time": "2026-12-04T21:45:59.000Z",
+      "chain": 137
+    },
+    {
+      "from": "native",
+      "out": "bridged",
+      "amountOut": "60000000",
+      "fee": 100,
+      "amountIn": "60005487",
+      "tiers": [
+        {
+          "fee": 100,
+          "amountIn": "60005487"
+        },
+        {
+          "fee": 500,
+          "amountIn": "60030031"
+        }
+      ],
+      "block": 98476847,
+      "time": "2026-12-04T21:46:01.000Z",
+      "chain": 137
+    },
+    {
+      "from": "native",
+      "out": "bridged",
+      "amountOut": "25000000",
+      "fee": 100,
+      "amountIn": "25002286",
+      "tiers": [
+        {
+          "fee": 100,
+          "amountIn": "25002286"
+        },
+        {
+          "fee": 500,
+          "amountIn": "25012463"
+        }
+      ],
+      "block": 98476847,
+      "time": "2026-12-04T21:46:01.000Z",
+      "chain": 137
+    }
+  ],
+  "slots": {
+    "native": 9,
+    "bridged": 0
+  },
+  "simulation": {
+    "block": 98476844,
+    "fee": 100,
+    "from": "bridged",
+    "out": "native",
+    "amountOut": "100000000",
+    "amountIn": "100010877",
+    "router": "0x68b3465833fb72A70ecDF485E0e4C7bD8665Fc45",
+    "swapGas": 211640,
+    "before": {
+      "native": "0",
+      "bridged": "126000000"
+    },
+    "after": {
+      "bridged": "25989123",
+      "native": "100000000"
+    }
+  }
+}

@@ -1,0 +1,37 @@
+{
+  "data": {
+    "publisher": "CommonTab Studio",
+    "network": "Polygon PoS",
+    "chain": 137,
+    "tokens": {
+      "native": {
+        "symbol": "USDC",
+        "address": "0x3c499c542cef5e3811e1192ce70d8cc03d5c3359"
+      },
+      "bridged": {
+        "symbol": "USDC.e",
+        "address": "0x2791bca1f2de4661ed88a30c99a7a9449aa84174"
+      }
+    },
+    "source": "https://www.circle.com/blog/native-usdc-now-available-on-polygon-pos",
+    "markets": [
+      {
+        "address": "0xF25212E676D1F7F89Cd72fFEe66158f541246445",
+        "source": "https://github.com/compound-finance/comet/blob/main/deployments/polygon/usdc/roots.json"
+      }
+    ],
+    "kraken": {
+      "published": "2026-11-05",
+      "deposit": "2026-11-16",
+      "withdraw": "2026-12-14",
+      "source": "https://support.kraken.com/articles/usdce-support-ending-arbitrum-optimism-polygon",
+      "evidence": [
+        "On Polygon, Kraken disables deposits of bridged USDC.e from November 16, 2026.",
+        "Polygon withdrawals of bridged USDC.e remain available until December 14, 2026, when Kraken disables them.",
+        "Native USDC on Polygon remains available for both deposits and withdrawals.",
+        "Trading and the USDC balance within a Kraken account are unaffected by this change."
+      ]
+    }
+  },
+  "signature": "0x78198796a8544579e83db35e64dd9cbcf1e379a17a7726ad227c762ed5a375de38fad224c046f79e3160024704c759d4434cf7c7701cb4212a5d8914f31651431b"
+}

@@ -1,0 +1,264 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#f6f7f0" />
+    <title>TokenFit — Wallet asset check</title>
+    <link rel="stylesheet" href="./app.css" />
+    <script type="importmap">
+      { "imports": { "ethers": "../ethers.js" } }
+    </script>
+  </head>
+  <body>
+    <header>
+      <div class="wrap bar">
+        <a class="brand" href="./"
+          ><span class="brandmark" aria-hidden="true">≋</span>TokenFit</a
+        >
+        <div class="actions">
+          <span class="network">Polygon PoS</span
+          ><button class="lang" id="lang" type="button">中文</button>
+        </div>
+      </div>
+    </header>
+    <main class="wrap">
+      <section class="intro">
+        <div>
+          <h1
+            data-en="Do I have the right USDC?"
+            data-zh="我手里的 USDC 能用吗？"
+          ></h1>
+          <p
+            data-en="Pick a destination. See which version it takes and exactly what your wallet needs to change."
+            data-zh="选一个想用的地方，看看它认哪种 USDC，以及你的钱包具体要做什么。"
+          ></p>
+        </div>
+      </section>
+      <div class="layout">
+        <section class="controls card">
+          <h2 data-en="Check a destination" data-zh="检查目标"></h2>
+          <label
+            for="target"
+            data-en="Where do you want to use USDC?"
+            data-zh="你想把 USDC 用在哪里？"
+          ></label>
+          <select id="target">
+            <option
+              value="kraken"
+              data-en="Kraken · Polygon"
+              data-zh="Kraken · Polygon"
+            ></option>
+            <option
+              value="compound"
+              data-en="Compound III · Polygon USDC market"
+              data-zh="Compound III · Polygon USDC 市场"
+            ></option>
+            <option
+              value="contract"
+              data-en="Another Polygon vault or market"
+              data-zh="其他 Polygon 金库或市场合约"
+            ></option>
+          </select>
+          <div id="kraken-fields" class="pair">
+            <div>
+              <label
+                for="action"
+                data-en="What are you doing?"
+                data-zh="想做什么？"
+              ></label
+              ><select id="action">
+                <option
+                  value="deposit"
+                  data-en="Deposit to Kraken"
+                  data-zh="向 Kraken 充值"
+                ></option>
+                <option
+                  value="withdraw"
+                  data-en="Withdraw from Kraken"
+                  data-zh="从 Kraken 提现"
+                ></option>
+              </select>
+            </div>
+            <div>
+              <label
+                for="day"
+                data-en="Policy date"
+                data-zh="想查哪天的规则？"
+              ></label
+              ><input id="day" type="date" value="2026-12-05" required />
+            </div>
+          </div>
+          <div id="contract-fields" hidden>
+            <label
+              for="contract"
+              data-en="Contract address or PolygonScan link"
+              data-zh="合约地址或 PolygonScan 链接"
+            ></label
+            ><input
+              id="contract"
+              placeholder="0x… / https://polygonscan.com/address/…"
+              autocomplete="off"
+              spellcheck="false"
+            />
+          </div>
+          <div class="divider"></div>
+          <h3 data-en="Practice wallet" data-zh="试玩钱包"></h3>
+          <div class="pair">
+            <div>
+              <label for="bridged"
+                >USDC.e
+                <small data-en="bridged" data-zh="桥接版"></small></label
+              ><input
+                id="bridged"
+                inputmode="decimal"
+                value="126"
+                maxlength="19"
+              />
+            </div>
+            <div>
+              <label for="native"
+                >USDC <small data-en="native" data-zh="原生版"></small></label
+              ><input
+                id="native"
+                inputmode="decimal"
+                value="0"
+                maxlength="19"
+              />
+            </div>
+          </div>
+          <div id="amount-row">
+            <label
+              for="amount"
+              data-en="Amount you want to prepare"
+              data-zh="希望备好多少？"
+            ></label
+            ><input
+              id="amount"
+              inputmode="decimal"
+              value="100"
+              maxlength="19"
+            />
+          </div>
+          <button
+            id="check"
+            class="primary"
+            type="button"
+            data-en="Check compatibility →"
+            data-zh="检查能否使用 →"
+          ></button>
+          <p
+            class="hint"
+            data-en="Practice funds. No wallet connection or gas required."
+            data-zh="使用试玩余额，无需连接钱包或支付 Gas。"
+          ></p>
+        </section>
+        <section class="result card" aria-live="polite" aria-atomic="false">
+          <div class="resulthead">
+            <h2 data-en="Wallet decision" data-zh="钱包判断"></h2>
+            <span id="status"></span>
+          </div>
+          <div id="result"></div>
+          <button type="button" id="practice" hidden class="primary"></button>
+          <div id="receipt"></div>
+          <div id="sources"></div>
+        </section>
+      </div>
+      <section class="reader card">
+        <div class="reader-intro">
+          <h2
+            data-en="Ask the notice reader"
+            data-zh="让 Agent 帮你读公告"
+          ></h2>
+          <p
+            data-en="Ask a question in English. The browser model finds the relevant passage and identifies the operation. Try asking about withdrawals while the form above is set to deposits."
+            data-zh="用英文提问。浏览器里的模型会选出相关原文，判断你想充值还是提现。试试上面选充值、这里问提现。"
+          ></p>
+        </div>
+        <div>
+          <label for="source" data-en="Source" data-zh="资料来源"></label
+          ><select id="source">
+            <option
+              value="official"
+              data-en="Kraken · reviewed notice summary"
+              data-zh="Kraken · 已核对的公告摘要"
+            ></option>
+            <option
+              value="example"
+              data-en="Try a conflicting notice · fictional example"
+              data-zh="试试与合约冲突的公告 · 虚构示例"
+            ></option>
+            <option
+              value="paste"
+              data-en="Paste another notice"
+              data-zh="粘贴另一份公告"
+            ></option>
+            <option
+              value="url"
+              data-en="Read a public notice URL"
+              data-zh="读取公开公告网址"
+            ></option>
+          </select>
+          <div id="notice-url-row" hidden>
+            <label
+              for="notice-url"
+              data-en="Public HTTPS URL"
+              data-zh="公开 HTTPS 网址"
+            ></label
+            ><input id="notice-url" type="url" placeholder="https://…" />
+          </div>
+          <div id="notice-text-row" hidden>
+            <label
+              for="notice-text"
+              data-en="Notice text (English)"
+              data-zh="公告正文（英文）"
+            ></label
+            ><textarea id="notice-text" rows="3" maxlength="12000"></textarea>
+          </div>
+          <label
+            for="question"
+            data-en="Your question (English)"
+            data-zh="你的问题（英文）"
+          ></label
+          ><input
+            id="question"
+            value="Can I still withdraw bridged USDC.e from Kraken on Polygon?"
+            maxlength="300"
+          />
+          <button
+            id="read"
+            type="button"
+            class="secondary"
+            data-en="Read with FLAN-T5 →"
+            data-zh="用 FLAN-T5 阅读 →"
+          ></button>
+          <p
+            class="hint"
+            data-en="First use downloads the model to this browser. Notice text stays on your device."
+            data-zh="首次使用会下载模型。公告正文只在你的设备上处理。"
+          ></p>
+          <div id="answer" role="status"></div>
+          <button
+            hidden
+            id="apply"
+            type="button"
+            class="secondary"
+            data-en="Check the identified operation →"
+            data-zh="核对模型识别出的操作 →"
+          ></button>
+        </div>
+      </section>
+    </main>
+    <footer class="wrap">
+      <span>CommonTab Studio</span
+      ><a
+        href="https://www.circle.com/blog/native-usdc-now-available-on-polygon-pos"
+        target="_blank"
+        rel="noopener"
+        data-en="Polygon token reference ↗"
+        data-zh="Polygon 代币合约对照 ↗"
+      ></a>
+    </footer>
+    <script type="module" src="./ui.mjs"></script>
+  </body>
+</html>
