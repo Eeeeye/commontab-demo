@@ -1,4 +1,5 @@
-import { createToolPlanner } from "./payment-model.mjs?release=5b62729f0bf8";
+import { createToolPlanner, createToolRanker } from "./payment-model.mjs?release=8d530217b1bf";
+import { createReservePlanner } from "./reserve-model.mjs?release=8d530217b1bf";
 
 let planner;
 async function load(id) {
@@ -28,12 +29,16 @@ async function load(id) {
     "flan-t5-small",
     config,
   );
-  return createToolPlanner(tokenizer, model, Tensor);
+  return {
+    payment: createToolPlanner(tokenizer, model, Tensor),
+    reserve: createReservePlanner(createToolRanker(tokenizer, model, Tensor)),
+  };
 }
-self.onmessage = async ({ data: { id, brief, observation } }) => {
+self.onmessage = async ({ data: { id, brief, observation, desk } }) => {
   try {
     planner ??= load(id);
-    const decide = await planner;
+    const planners = await planner;
+    const decide = desk === "reserve" ? planners.reserve : planners.payment;
     self.postMessage({ id, thinking: true });
     self.postMessage({ id, decision: await decide(brief, observation) });
   } catch (error) {

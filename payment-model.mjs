@@ -34,7 +34,7 @@ const afterQuote = {
   ],
 };
 
-export function createToolPlanner(tokenizer, model, Tensor) {
+export function createToolRanker(tokenizer, model, Tensor) {
   const neutral = new Map();
   async function score(prompt, description) {
     const ids = Array.from(
@@ -62,18 +62,7 @@ export function createToolPlanner(tokenizer, model, Tensor) {
     }
     return total / ids.length;
   }
-  return async function decide(brief, observation) {
-    const action = observation
-      ? observation.withinBudget
-        ? "simulate_settlement"
-        : "wait_for_market"
-      : "watch_quote";
-    const tools = { [action]: afterQuote[action] ?? watch, ...readTools };
-    const question = observation
-      ? "The assistant checked the pool. " +
-        observation.summary +
-        " What should the assistant do for the customer now?"
-      : "What did the customer ask the assistant to do?";
+  return async function rank(brief, question, tools) {
     const prompt = (request) =>
       question +
       "\nCustomer: " +
@@ -97,6 +86,27 @@ export function createToolPlanner(tokenizer, model, Tensor) {
       scores.push({ tool, score: best });
     }
     scores.sort((a, b) => b.score - a.score);
+    return scores;
+  };
+}
+
+export function createToolPlanner(tokenizer, model, Tensor) {
+  const rank = createToolRanker(tokenizer, model, Tensor);
+  return async function decide(brief, observation) {
+    const action = observation
+      ? observation.withinBudget
+        ? "simulate_settlement"
+        : "wait_for_market"
+      : "watch_quote";
+    const question = observation
+      ? "The assistant checked the pool. " +
+        observation.summary +
+        " What should the assistant do for the customer now?"
+      : "What did the customer ask the assistant to do?";
+    const scores = await rank(brief, question, {
+      [action]: afterQuote[action] ?? watch,
+      ...readTools,
+    });
     const uncertain =
       scores[0].score < 0.55 || scores[0].score - scores[1].score < 0.2;
     return {

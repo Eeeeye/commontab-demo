@@ -1,0 +1,8 @@
+{
+  "name": "CommonTab Reserve",
+  "chainId": 11155111,
+  "service": "payroll-funding-rehearsal",
+  "actions": ["inspect_vaults", "redeem_available", "quote_exact_output", "fund_operations", "reconcile"],
+  "trial": "./reserve.html",
+  "identity": "Each live run registers a disposable ENSv2 name and publishes this endpoint inside a read-only Sepolia simulation."
+}

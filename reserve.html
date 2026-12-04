@@ -1,0 +1,196 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#efeee8" />
+    <title>Friday payroll · CommonTab Reserve</title>
+    <link rel="icon" href="./mark.svg" />
+    <link rel="stylesheet" href="./reserve.css?release=8d530217b1bf" />
+  </head>
+  <body>
+    <header>
+      <nav>
+        <a class="brand" href="./"
+          ><img src="./mark.svg" width="32" height="32" alt="" />CommonTab</a
+        ><span class="slash">/</span><span>Reserve desk</span
+        ><span class="network"><i></i> Sepolia simulation</span>
+      </nav>
+    </header>
+    <main>
+      <div class="heading">
+        <div>
+          <h1>Friday payroll</h1>
+          <p>
+            Give the agent a deadline. It collects vault withdrawals and covers
+            the shortfall within your WETH limit.
+          </p>
+        </div>
+        <a class="back" href="./">Group payment demo ↗</a>
+      </div>
+      <section class="summary" aria-label="Funding overview">
+        <div class="target">
+          <span>Operations wallet target</span
+          ><strong
+            ><span id="heroTarget">1,000</span> <small>USDC</small></strong
+          ><span class="due">Due Friday <b>17:00</b></span>
+        </div>
+        <div class="allocation">
+          <div class="allocation-title">
+            <h2>Opening reserves</h2>
+            <span>USDC</span>
+          </div>
+          <div class="bar" aria-hidden="true"><i></i><i></i><i></i></div>
+          <div class="legend">
+            <div>
+              <span><i class="cash"></i>Wallet cash</span><b>300</b>
+            </div>
+            <div>
+              <span><i class="liquid"></i>Liquid vault</span><b>500</b>
+            </div>
+            <div>
+              <span><i class="queue"></i>Queued claim</span><b>200</b>
+            </div>
+          </div>
+          <p>
+            1 WETH is available as a reserve. The signed limit caps each payroll
+            run.
+          </p>
+        </div>
+      </section>
+      <div class="workspace">
+        <section class="panel mandate">
+          <h2>Funding mandate</h2>
+          <form id="mandateForm">
+            <fieldset id="mandateControls">
+              <legend class="sr">Practice mandate</legend>
+              <div class="presets" aria-label="Example instructions">
+                <button type="button" data-preset="fund" aria-pressed="true">
+                  Fund payroll</button
+                ><button
+                  type="button"
+                  data-preset="stable_only"
+                  aria-pressed="false"
+                >
+                  USDC only</button
+                ><button
+                  type="button"
+                  data-preset="report"
+                  aria-pressed="false"
+                >
+                  Report only
+                </button>
+              </div>
+              <label for="brief"
+                >Your instructions <small>English</small></label
+              >
+              <textarea id="brief" rows="3" maxlength="350" required>
+Prepare the payroll payment. Withdraw available USDC from our vaults first. Swap WETH for any missing USDC within my limit.</textarea
+              >
+              <div class="inputs">
+                <label
+                  >Target
+                  <span class="field"
+                    ><input
+                      id="target"
+                      type="number"
+                      min="1"
+                      max="2000"
+                      step="1"
+                      value="1000"
+                      required
+                    /><span>USDC</span></span
+                  ></label
+                >
+                <label
+                  >Maximum sale
+                  <span class="field"
+                    ><input
+                      id="cap"
+                      type="text"
+                      inputmode="decimal"
+                      value="0.025"
+                      required
+                    /><span>WETH</span></span
+                  ></label
+                >
+              </div>
+              <button id="tight" class="link" type="button">
+                Try a 1-wei spending limit
+              </button>
+              <div class="actions">
+                <button class="primary" type="submit" id="start">
+                  Run live agent <span aria-hidden="true">↗</span></button
+                ><button class="secondary" type="button" id="replay">
+                  Open recorded run
+                </button>
+              </div>
+            </fieldset>
+          </form>
+          <p class="note">
+            Live runs use disposable wallets and browser-based FLAN-T5 (about
+            110 MB on first use). Recorded runs open immediately and use saved
+            Sepolia simulation results.
+          </p>
+        </section>
+        <section class="panel console" aria-live="polite" aria-atomic="false">
+          <div class="console-title">
+            <h2>Agent activity</h2>
+            <span id="mode">Ready</span>
+          </div>
+          <p id="status" role="status">
+            Start a run to inspect the two vaults and verify the agent’s ENS
+            identity.
+          </p>
+          <ol id="log" aria-label="Agent actions"></ol>
+          <fieldset id="checkpoint" hidden>
+            <legend>At the Friday funding check</legend>
+            <label class="radio"
+              ><input type="radio" name="release" value="punctual" /> The queued
+              200 USDC arrives on time</label
+            >
+            <label class="radio"
+              ><input type="radio" name="release" value="delayed" checked /> The
+              queued 200 USDC is delayed</label
+            >
+            <button class="primary" id="advance" type="button">
+              Run Friday check <span aria-hidden="true">→</span>
+            </button>
+          </fieldset>
+        </section>
+      </div>
+      <section class="receipt panel" id="receipt" hidden tabindex="-1">
+        <div class="receipt-head">
+          <div>
+            <span id="receiptMode"></span>
+            <h2 id="receiptTitle">Funding receipt</h2>
+          </div>
+          <strong id="receiptAmount"></strong>
+        </div>
+        <p id="outcome"></p>
+        <dl id="lines"></dl>
+        <details>
+          <summary>View verification details</summary>
+          <dl id="audit"></dl>
+          <a id="block" target="_blank" rel="noopener"
+            >Open the Sepolia anchor block ↗</a
+          >
+        </details>
+        <div class="receipt-actions">
+          <button id="alternative" class="secondary" type="button">
+            Compare the other release outcome</button
+          ><button id="download" class="link" type="button">
+            Download JSON evidence
+          </button>
+        </div>
+      </section>
+      <footer>
+        CommonTab Reserve
+        <span
+          >Practice vaults · Simulated transfers · No wallet connection</span
+        >
+      </footer>
+    </main>
+    <script type="module" src="./reserve-ui.mjs?release=8d530217b1bf"></script>
+  </body>
+</html>

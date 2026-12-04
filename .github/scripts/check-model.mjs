@@ -9,7 +9,12 @@ const site = pathToFileURL(path.resolve(process.argv[2]) + path.sep);
 const assets = new URL("inference/", site);
 const origin = new URL("https://model.test/");
 const { GITHUB_STEP_SUMMARY } = process.env;
-const { createToolPlanner } = await import(new URL("payment-model.mjs", site));
+const { createToolPlanner, createToolRanker } = await import(
+  new URL("payment-model.mjs", site)
+);
+const { createReservePlanner, reserveBriefs } = await import(
+  new URL("reserve-model.mjs", site)
+);
 globalThis.self = globalThis;
 globalThis.location = origin;
 globalThis.process = undefined;
@@ -93,6 +98,31 @@ for (const [request, observation, expected] of cases) {
       actual.tool +
       "` |",
   );
+}
+const reservePlanner = createReservePlanner(
+  createToolRanker(tokenizer, model, Tensor),
+);
+for (const [expected, request] of Object.entries(reserveBriefs)) {
+  const decision = await reservePlanner(request);
+  console.log("reserve", expected, JSON.stringify(decision));
+  assert.equal(decision.tool, expected);
+}
+for (const [expected, policy, gap, cost, cap] of [
+  ["redeem", "fund", "0", "0", "25000000000000000"],
+  ["swap", "fund", "200000000", "4243127701451426", "25000000000000000"],
+  ["hold", "fund", "200000000", "4243127701451426", "1"],
+  ["report", "report", "200000000", "4243127701451426", "0"],
+]) {
+  const observation = {
+    policy,
+    gap,
+    available: String(1000000000n - BigInt(gap)),
+    cost,
+    cap,
+  };
+  const decision = await reservePlanner(reserveBriefs[policy], observation);
+  console.log("reserve checkpoint", expected, JSON.stringify(decision));
+  assert.equal(decision.tool, expected);
 }
 if (GITHUB_STEP_SUMMARY)
   await appendFile(GITHUB_STEP_SUMMARY, report.join("\n") + "\n");
