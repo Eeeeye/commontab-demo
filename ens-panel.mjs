@@ -1,4 +1,4 @@
-import { startSignerTrial } from "./ens-trial.mjs?release=57b68ae01642";
+import { startSignerTrial } from "./ens-trial.mjs?release=5b62729f0bf8";
 
 export function bindSignerPanel(rpc, loadArtifact) {
   const el = (id) => document.getElementById(id);

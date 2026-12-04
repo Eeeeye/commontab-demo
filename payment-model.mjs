@@ -18,6 +18,22 @@ const readTools = {
   ],
 };
 
+const watch = [
+  "Wait for the price to fall before paying.",
+  "Settle the invoice when the price drops below the approved limit.",
+];
+const afterQuote = {
+  wait_for_market: [
+    "Keep monitoring the price until the quote is affordable.",
+    "Wait and check the price again before paying the studio.",
+    ...watch,
+  ],
+  simulate_settlement: [
+    "Pay the studio once the price is within budget.",
+    "Settle the invoice at the approved price.",
+  ],
+};
+
 export function createToolPlanner(tokenizer, model, Tensor) {
   const neutral = new Map();
   async function score(prompt, description) {
@@ -47,20 +63,12 @@ export function createToolPlanner(tokenizer, model, Tensor) {
     return total / ids.length;
   }
   return async function decide(brief, observation) {
-    const action = observation?.withinBudget
-      ? {
-          simulate_settlement: [
-            "Pay the studio once the price is within budget.",
-            "Settle the invoice at the approved price.",
-          ],
-        }
-      : {
-          [observation ? "wait_for_market" : "watch_quote"]: [
-            "Wait for the price to fall before paying.",
-            "Settle the invoice when the price drops below the approved limit.",
-          ],
-        };
-    const tools = { ...action, ...readTools };
+    const action = observation
+      ? observation.withinBudget
+        ? "simulate_settlement"
+        : "wait_for_market"
+      : "watch_quote";
+    const tools = { [action]: afterQuote[action] ?? watch, ...readTools };
     const question = observation
       ? "The assistant checked the pool. " +
         observation.summary +

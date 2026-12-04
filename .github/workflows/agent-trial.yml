@@ -6,6 +6,8 @@ on:
       - "*.mjs"
       - "CommonTab.json"
       - ".github/scripts/agent-trial.mjs"
+      - ".github/scripts/check-model.mjs"
+      - "inference/**"
       - ".github/workflows/agent-trial.yml"
   workflow_dispatch:
 permissions:
@@ -23,3 +25,5 @@ jobs:
           node-version: "22"
       - name: Verify three signatures, waiting and automatic settlement
         run: node .github/scripts/agent-trial.mjs
+      - name: Verify real FLAN-T5 decisions against recorded pool observations
+        run: node .github/scripts/check-model.mjs .

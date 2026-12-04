@@ -25,7 +25,7 @@ import {
   pledgeFor,
   pledgeTypes,
   rosterFor,
-} from "./protocol.mjs?release=57b68ae01642";
+} from "./protocol.mjs?release=5b62729f0bf8";
 
 import {
   SEPOLIA,
@@ -36,7 +36,7 @@ import {
   factoryAddress,
   resolverImplementation,
   ensFeeToken,
-} from "./sepolia-network.mjs?release=57b68ae01642";
+} from "./sepolia-network.mjs?release=5b62729f0bf8";
 function equal(actual, expected, description = "Unexpected Sepolia result") {
   if (actual !== expected) throw Error(description);
 }

@@ -13,24 +13,24 @@ import {
   toQuantity,
   verifyTypedData,
 } from "./ethers.js";
-import { simulatePreview } from "./sepolia-preview.mjs?release=57b68ae01642";
-import { bindSignerPanel } from "./ens-panel.mjs?release=57b68ae01642";
-import { bindPlanner } from "./planner-panel.mjs?release=57b68ae01642";
-import { modelId } from "./payment-model.mjs?release=57b68ae01642";
+import { simulatePreview } from "./sepolia-preview.mjs?release=5b62729f0bf8";
+import { bindSignerPanel } from "./ens-panel.mjs?release=5b62729f0bf8";
+import { bindPlanner } from "./planner-panel.mjs?release=5b62729f0bf8";
+import { modelId } from "./payment-model.mjs?release=5b62729f0bf8";
 import {
   domainFor,
   invoiceTypes,
   invoiceId,
   rosterFor,
   memoFor,
-} from "./protocol.mjs?release=57b68ae01642";
+} from "./protocol.mjs?release=5b62729f0bf8";
 import {
   SEPOLIA,
   PUBLIC_RPC,
   SEPOLIA_ROUTER,
   SEPOLIA_USDC,
   RESOLVER,
-} from "./sepolia-network.mjs?release=57b68ae01642";
+} from "./sepolia-network.mjs?release=5b62729f0bf8";
 
 const $ = (id) => document.getElementById(id);
 const revision = new URL(import.meta.url).search;

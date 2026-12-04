@@ -1,5 +1,5 @@
-import { createPaymentExercise, runPaymentAgent } from "./payment-agent.mjs?release=57b68ae01642";
-import { modelId } from "./payment-model.mjs?release=57b68ae01642";
+import { createPaymentExercise, runPaymentAgent } from "./payment-agent.mjs?release=5b62729f0bf8";
+import { modelId } from "./payment-model.mjs?release=5b62729f0bf8";
 
 const examples = {
   pay: "Keep watching the price and pay the studio once the quote is within our budget.",
@@ -50,7 +50,7 @@ export function bindPlanner(rpc, artifact, discover) {
   }
   function decide(request, observation) {
     const id = ++counter;
-    worker ??= new Worker(new URL("./planner-worker.mjs?release=57b68ae01642", import.meta.url), {
+    worker ??= new Worker(new URL("./planner-worker.mjs?release=5b62729f0bf8", import.meta.url), {
       type: "module",
     });
     status.textContent = "Loading " + modelId + " in this browser…";
