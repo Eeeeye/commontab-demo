@@ -1,4 +1,4 @@
-import { evidenceReport, inspectDestinations } from "./inspection.mjs?v=fe943654601c";
+import { evidenceReport, inspectDestinations } from "./inspection.mjs?v=7c53cda6cccb";
 import {
   assets,
   urls,
@@ -12,15 +12,15 @@ import {
   passages,
   noticeClaim,
   savedExampleReading,
-} from "./core.mjs?v=fe943654601c";
+} from "./core.mjs?v=7c53cda6cccb";
 import {
   directoryURL,
   verifyDirectory,
   readMarket,
   readWalletBalances,
   normalizeWalletAddress,
-} from "./network.mjs?v=fe943654601c";
-import { simulateSwap } from "./rehearsal.mjs?v=fe943654601c";
+} from "./network.mjs?v=7c53cda6cccb";
+import { simulateSwap } from "./rehearsal.mjs?v=7c53cda6cccb";
 const $ = (id) => document.getElementById(id);
 const params = new URLSearchParams(location.search);
 let zh = params.get("lang") === "zh";
@@ -65,11 +65,21 @@ async function json(url) {
   if (!r.ok) throw Error("source");
   return r.json();
 }
-const evidence = Promise.all([
-  json("./directory.json"),
-  json("./chain-evidence.json"),
-  json("../merchant.json"),
-]).then(([dir, snap, card]) => {
+const releaseEvidence = JSON.parse(
+  $("release-evidence")?.textContent.trim() || "null",
+);
+const records = releaseEvidence
+  ? Promise.resolve([
+      releaseEvidence.directory,
+      releaseEvidence.snapshot,
+      releaseEvidence.card,
+    ])
+  : Promise.all([
+      json("./directory.json"),
+      json("./chain-evidence.json"),
+      json("../merchant.json"),
+    ]);
+const evidence = records.then(([dir, snap, card]) => {
   if (
     card.assetDirectory !== directoryURL ||
     card.name !== "commontab.eth" ||
@@ -860,11 +870,9 @@ function renderNotice({
     node(
       "p",
       tr(
-        "Operation supported by the passage: ",
-        "结合问题和段落核实的操作为 ",
-      ) +
-        names[action] +
-        ".",
+        "This passage concerns " + names[action] + ".",
+        "原文涉及的操作为" + names[action] + "。",
+      ),
     ),
   );
   if (external) {
@@ -1030,7 +1038,7 @@ async function inferNotice(notice, question, seq) {
   set("answer", tr("Loading the local model…", "正在加载本地模型…"));
   const worker =
     readerWorker ||
-    new Worker(new URL("./notice-worker.mjs?v=fe943654601c", import.meta.url), {
+    new Worker(new URL("./notice-worker.mjs?v=7c53cda6cccb", import.meta.url), {
       type: "module",
     });
   readerWorker = worker;
@@ -1107,7 +1115,7 @@ async function readNotice(allowSaved = false) {
     if (allowSaved && source === "example") {
       try {
         output = savedExampleReading(
-          await json("./example-readings.json"),
+          releaseEvidence?.examples ?? (await json("./example-readings.json")),
           notice,
           question,
         );

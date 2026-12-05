@@ -9,7 +9,7 @@ import {
   units,
   validDate,
   withQuote,
-} from "./core.mjs?v=fe943654601c";
+} from "./core.mjs?v=7c53cda6cccb";
 import {
   directoryURL,
   verifyDirectory,
@@ -17,7 +17,7 @@ import {
   readMarket,
   readQuote,
   matchingQuote,
-} from "./network.mjs?v=fe943654601c";
+} from "./network.mjs?v=7c53cda6cccb";
 
 export function verifyTokens(directory, identity) {
   verifyDirectory(directory, identity);
