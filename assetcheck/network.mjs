@@ -1,5 +1,7 @@
 import {
   Interface,
+  getAddress,
+  ZeroAddress,
   dnsEncode,
   namehash,
   keccak256,
@@ -214,4 +216,31 @@ export function matchingQuote(snapshot, from, out, n) {
   return snapshot.quotes.find(
     (q) => q.from === from && q.out === out && q.amountOut === String(n),
   );
+}
+
+const tokenBalance = new Interface([
+  "function balanceOf(address) view returns (uint256)",
+]);
+
+export function normalizeWalletAddress(input) {
+  const value = String(input).trim();
+  if (!/^0x[0-9a-fA-F]{40}$/.test(value)) throw Error("address");
+  const normalized = getAddress(value);
+  if (normalized === ZeroAddress) throw Error("address");
+  return normalized;
+}
+
+export async function readWalletBalances(input, observe = atHead) {
+  const address = normalizeWalletAddress(input);
+  return observe(137, async (call) => {
+    const query = tokenBalance.encodeFunctionData("balanceOf", [address]);
+    const rows = await Promise.all(
+      Object.entries(assets).map(async ([key, asset]) => {
+        const raw = await call(asset.address, query);
+        const [amount] = tokenBalance.decodeFunctionResult("balanceOf", raw);
+        return [key, String(amount)];
+      }),
+    );
+    return { address, balances: Object.fromEntries(rows) };
+  });
 }

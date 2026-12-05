@@ -2,196 +2,281 @@
 <html lang="en">
   <head>
     <meta charset="utf-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <meta name="theme-color" content="#f6f7f0" />
-    <title>TokenFit — Wallet asset check</title>
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="theme-color" content="#f6f7f2" />
+    <meta
+      name="description"
+      content="See which Polygon USDC your destination accepts. Compare the evidence, check an announcement, and rehearse only the swap you need."
+    />
+    <title>TokenFit · USDC compatibility</title>
     <link rel="stylesheet" href="./app.css" />
     <script type="importmap">
       { "imports": { "ethers": "../ethers.js" } }
     </script>
   </head>
   <body>
-    <header>
+    <header class="mast">
       <div class="wrap bar">
-        <a class="brand" href="./"
-          ><span class="brandmark" aria-hidden="true">≋</span>TokenFit</a
+        <a class="brand" href="#workspace"
+          ><i class="brandmark" aria-hidden="true"></i>TokenFit</a
         >
-        <div class="actions">
-          <span class="network">Polygon PoS</span
-          ><button class="lang" id="lang" type="button">中文</button>
+        <nav aria-label="Workspace navigation">
+          <a href="#destinations" data-en="Destinations" data-zh="目的地"></a
+          ><a href="#reader" data-en="Notice reader" data-zh="公告核验"></a>
+        </nav>
+        <div class="nav-end">
+          <span class="network"><i aria-hidden="true"></i>Polygon PoS</span
+          ><button id="lang" class="lang" type="button">中文</button>
         </div>
       </div>
     </header>
-    <main class="wrap">
-      <section class="intro">
-        <div>
+    <main id="workspace" class="wrap">
+      <section class="hero" aria-labelledby="page-title">
+        <div class="intro">
           <h1
-            data-en="Do I have the right USDC?"
-            data-zh="我手里的 USDC 能用吗？"
+            id="page-title"
+            data-en="Will my USDC work here?"
+            data-zh="我手里的 USDC，这里收吗？"
           ></h1>
           <p
-            data-en="Pick a destination. See which version it takes and exactly what your wallet needs to change."
-            data-zh="选一个想用的地方，看看它认哪种 USDC，以及你的钱包具体要做什么。"
+            data-en="Your wallet can hold two different dollars called USDC. Check which one a destination accepts before you move it."
+            data-zh="钱包里叫 USDC 的钱，可能是两种代币。转出前，先看看对方到底收哪一种。"
           ></p>
+          <div class="hero-links">
+            <a class="darkbutton" href="#destinations"
+              ><span data-en="Compare destinations" data-zh="对比目的地"></span
+              ><span aria-hidden="true">↓</span></a
+            ><button id="challenge" class="textbutton" type="button">
+              <span
+                data-en="Try a conflicting notice"
+                data-zh="试一份说错了的公告"
+              ></span
+              ><span aria-hidden="true">↗</span>
+            </button>
+          </div>
         </div>
+        <section class="wallet" aria-labelledby="wallet-title">
+          <div class="wallet-top">
+            <div>
+              <span
+                class="card-caption"
+                data-en="Polygon PoS"
+                data-zh="Polygon PoS"
+              ></span>
+              <h2 id="wallet-title"></h2>
+            </div>
+            <button
+              id="wallet-edit"
+              class="wallet-edit"
+              type="button"
+              data-en="Edit wallet ↗"
+              data-zh="编辑钱包 ↗"
+            ></button>
+          </div>
+          <div class="wallet-rows">
+            <div class="wallet-row">
+              <span class="coin bridged-coin" aria-hidden="true">$</span>
+              <div>
+                <b>USDC.e</b
+                ><small
+                  data-en="Bridged from Ethereum"
+                  data-zh="从以太坊桥接"
+                ></small>
+              </div>
+              <strong id="balance-bridged"></strong>
+            </div>
+            <div class="wallet-row">
+              <span class="coin native-coin" aria-hidden="true">$</span>
+              <div>
+                <b>USDC</b
+                ><small
+                  data-en="Native to Polygon"
+                  data-zh="Polygon 原生"
+                ></small>
+              </div>
+              <strong id="balance-native"></strong>
+            </div>
+          </div>
+          <div id="wallet-origin" class="wallet-origin"></div>
+        </section>
       </section>
-      <div class="layout">
-        <section class="controls card">
-          <h2 data-en="Check a destination" data-zh="检查目标"></h2>
-          <label
-            for="target"
-            data-en="Where do you want to use USDC?"
-            data-zh="你想把 USDC 用在哪里？"
-          ></label>
-          <select id="target">
-            <option
-              value="kraken"
-              data-en="Kraken · Polygon"
-              data-zh="Kraken · Polygon"
-            ></option>
-            <option
-              value="compound"
-              data-en="Compound III · Polygon USDC market"
-              data-zh="Compound III · Polygon USDC 市场"
-            ></option>
-            <option
-              value="contract"
-              data-en="Another Polygon vault or market"
-              data-zh="其他 Polygon 金库或市场合约"
-            ></option>
-          </select>
-          <div id="kraken-fields" class="pair">
-            <div>
-              <label
-                for="action"
-                data-en="What are you doing?"
-                data-zh="想做什么？"
-              ></label
-              ><select id="action">
-                <option
-                  value="deposit"
-                  data-en="Deposit to Kraken"
-                  data-zh="向 Kraken 充值"
-                ></option>
-                <option
-                  value="withdraw"
-                  data-en="Withdraw from Kraken"
-                  data-zh="从 Kraken 提现"
-                ></option>
-              </select>
-            </div>
-            <div>
-              <label
-                for="day"
-                data-en="Policy date"
-                data-zh="想查哪天的规则？"
-              ></label
-              ><input id="day" type="date" value="2026-12-05" required />
-            </div>
+      <section id="destinations" class="board" aria-labelledby="compare-title">
+        <div class="sectionhead">
+          <h2
+            id="compare-title"
+            data-en="Compare destinations"
+            data-zh="对比目的地"
+          ></h2>
+          <div class="refresh-box">
+            <span id="mode"></span
+            ><button
+              id="check"
+              class="secondary compact"
+              type="button"
+              data-en="Refresh live ↻"
+              data-zh="实时核对 ↻"
+            ></button>
           </div>
-          <div id="contract-fields" hidden>
-            <label
-              for="contract"
-              data-en="Contract address or PolygonScan link"
-              data-zh="合约地址或 PolygonScan 链接"
-            ></label
-            ><input
-              id="contract"
-              placeholder="0x… / https://polygonscan.com/address/…"
-              autocomplete="off"
-              spellcheck="false"
-            />
-          </div>
-          <div class="divider"></div>
-          <h3 data-en="Practice wallet" data-zh="试玩钱包"></h3>
-          <div class="pair">
-            <div>
-              <label for="bridged"
-                >USDC.e
-                <small data-en="bridged" data-zh="桥接版"></small></label
-              ><input
-                id="bridged"
-                inputmode="decimal"
-                value="126"
-                maxlength="19"
-              />
-            </div>
-            <div>
-              <label for="native"
-                >USDC <small data-en="native" data-zh="原生版"></small></label
-              ><input
-                id="native"
-                inputmode="decimal"
-                value="0"
-                maxlength="19"
-              />
-            </div>
-          </div>
+        </div>
+        <div class="scenario">
           <div id="amount-row">
             <label
               for="amount"
-              data-en="Amount you want to prepare"
-              data-zh="希望备好多少？"
+              data-en="Target amount"
+              data-zh="目标数量"
+            ></label>
+            <div class="amount-input">
+              <input
+                id="amount"
+                inputmode="decimal"
+                value="100"
+                maxlength="19"
+                required
+              /><span>USD<span class="muted-letter">C</span></span>
+            </div>
+          </div>
+          <div>
+            <label
+              for="action"
+              data-en="Kraken operation"
+              data-zh="Kraken 操作"
             ></label
-            ><input
-              id="amount"
-              inputmode="decimal"
-              value="100"
-              maxlength="19"
-            />
+            ><select id="action">
+              <option value="deposit" data-en="Deposit" data-zh="充值"></option>
+              <option
+                value="withdraw"
+                data-en="Withdraw"
+                data-zh="提现"
+              ></option>
+            </select>
           </div>
+          <div>
+            <label
+              for="day"
+              data-en="Kraken policy date"
+              data-zh="Kraken 规则日期"
+            ></label
+            ><input id="day" type="date" value="2026-12-05" required />
+          </div>
+        </div>
+        <div class="destinations">
           <button
-            id="check"
-            class="primary"
+            id="route-kraken"
+            class="route"
             type="button"
-            data-en="Check compatibility →"
-            data-zh="检查能否使用 →"
-          ></button>
-          <p
-            class="hint"
-            data-en="Practice funds. No wallet connection or gas required."
-            data-zh="使用试玩余额，无需连接钱包或支付 Gas。"
-          ></p>
-        </section>
-        <section class="result card" aria-live="polite" aria-atomic="false">
-          <div class="resulthead">
-            <h2 data-en="Wallet decision" data-zh="钱包判断"></h2>
-            <span id="status"></span>
+            aria-pressed="true"
+          >
+            <span class="route-head"
+              ><span class="venue-mark kraken-mark" aria-hidden="true"
+                ><i></i></span
+              ><span class="venue-title"
+                >Kraken<small data-en="Exchange" data-zh="交易所"></small></span
+              ><span class="route-arrow" aria-hidden="true">↗</span></span
+            >
+            <span id="decision-kraken" class="decision"></span
+            ><span id="reason-kraken" class="route-note"></span>
+          </button>
+          <button
+            id="route-compound"
+            class="route"
+            type="button"
+            aria-pressed="false"
+          >
+            <span class="route-head"
+              ><span class="venue-mark compound-mark" aria-hidden="true"
+                ><i></i><i></i><i></i></span
+              ><span class="venue-title"
+                >Compound III<small
+                  data-en="Lending market"
+                  data-zh="借贷市场"
+                ></small></span
+              ><span class="route-arrow" aria-hidden="true">↗</span></span
+            >
+            <span id="decision-compound" class="decision"></span
+            ><span id="reason-compound" class="route-note"></span>
+          </button>
+        </div>
+        <div class="inspector">
+          <div class="inspector-form">
+            <h3 data-en="Inspect a destination" data-zh="查看具体判断"></h3>
+            <label for="target" data-en="Destination" data-zh="目的地"></label>
+            <select id="target">
+              <option value="kraken">Kraken · Polygon</option>
+              <option value="compound">Compound III · Polygon</option>
+              <option
+                value="contract"
+                data-en="Other Polygon contract…"
+                data-zh="其他 Polygon 合约…"
+              ></option>
+            </select>
+            <div id="contract-fields" hidden>
+              <label
+                for="contract"
+                data-en="Contract address or PolygonScan link"
+                data-zh="合约地址或 PolygonScan 链接"
+              ></label
+              ><input
+                id="contract"
+                placeholder="0x… / polygonscan.com"
+                spellcheck="false"
+                autocomplete="off"
+              /><button
+                id="inspect-contract"
+                type="button"
+                class="secondary compact"
+                data-en="Read contract"
+                data-zh="读取合约"
+              ></button>
+            </div>
           </div>
-          <div id="result"></div>
-          <button type="button" id="practice" hidden class="primary"></button>
-          <div id="receipt"></div>
-          <div id="sources"></div>
-        </section>
-      </div>
-      <section class="reader card">
+          <div class="result" aria-live="polite" aria-atomic="false">
+            <div class="resulthead">
+              <span id="selected-name"></span><span id="status"></span>
+            </div>
+            <div id="result"></div>
+            <button type="button" id="practice" hidden class="primary"></button>
+            <div id="receipt"></div>
+            <div id="sources"></div>
+          </div>
+        </div>
+      </section>
+      <section id="reader" class="reader" aria-labelledby="reader-title">
         <div class="reader-intro">
+          <div class="reader-icon" aria-hidden="true">≠</div>
           <h2
-            data-en="Ask the notice reader"
-            data-zh="让 Agent 帮你读公告"
+            id="reader-title"
+            data-en="Does the notice match the contract?"
+            data-zh="公告和合约，说的是一回事吗？"
           ></h2>
           <p
-            data-en="Ask a question in English. The browser model finds the relevant passage and identifies the operation. Try asking about withdrawals while the form above is set to deposits."
-            data-zh="用英文提问。浏览器里的模型会选出相关原文，判断你想充值还是提现。试试上面选充值、这里问提现。"
+            data-en="Give the agent an announcement. It finds the relevant passage, then asks the market contract what it actually accepts."
+            data-zh="让 Agent 读一份公告。它会找出和问题有关的原文，再向市场合约核实能存哪种币。"
           ></p>
+          <button
+            type="button"
+            id="load-example"
+            class="secondary"
+            data-en="Load the conflicting example ↗"
+            data-zh="载入冲突示例 ↗"
+          ></button>
         </div>
-        <div>
-          <label for="source" data-en="Source" data-zh="资料来源"></label
-          ><select id="source">
+        <div class="reader-form">
+          <label for="source" data-en="Source" data-zh="资料来源"></label>
+          <select id="source">
             <option
               value="official"
-              data-en="Kraken · reviewed notice summary"
-              data-zh="Kraken · 已核对的公告摘要"
+              data-en="Kraken · reviewed notice"
+              data-zh="Kraken · 已核对的公告"
             ></option>
             <option
               value="example"
-              data-en="Try a conflicting notice · fictional example"
-              data-zh="试试与合约冲突的公告 · 虚构示例"
+              data-en="Conflicting market notice · fictional"
+              data-zh="与市场冲突的公告 · 虚构示例"
             ></option>
             <option
               value="paste"
-              data-en="Paste another notice"
-              data-zh="粘贴另一份公告"
+              data-en="Paste your own notice"
+              data-zh="粘贴你的公告"
             ></option>
             <option
               value="url"
@@ -210,15 +295,15 @@
           <div id="notice-text-row" hidden>
             <label
               for="notice-text"
-              data-en="Notice text (English)"
-              data-zh="公告正文（英文）"
+              data-en="Notice text in English"
+              data-zh="英文公告原文"
             ></label
             ><textarea id="notice-text" rows="3" maxlength="12000"></textarea>
           </div>
           <label
             for="question"
-            data-en="Your question (English)"
-            data-zh="你的问题（英文）"
+            data-en="Your question in English"
+            data-zh="用英文提问"
           ></label
           ><input
             id="question"
@@ -228,37 +313,122 @@
           <button
             id="read"
             type="button"
-            class="secondary"
-            data-en="Read with FLAN-T5 →"
-            data-zh="用 FLAN-T5 阅读 →"
+            class="darkbutton"
+            data-en="Read and verify →"
+            data-zh="阅读并核验 →"
           ></button>
           <p
             class="hint"
-            data-en="First use downloads the model to this browser. Notice text stays on your device."
-            data-zh="首次使用会下载模型。公告正文只在你的设备上处理。"
+            data-en="FLAN-T5 runs in your browser. The first use downloads the model; notice text stays on this device."
+            data-zh="FLAN-T5 在浏览器内运行。首次使用需下载模型，公告正文仅在本机处理。"
           ></p>
           <div id="answer" role="status"></div>
           <button
             hidden
-            id="apply"
             type="button"
+            id="correct"
             class="secondary"
-            data-en="Check the identified operation →"
-            data-zh="核对模型识别出的操作 →"
+            data-en="Try the corrected example →"
+            data-zh="用修正后的示例重新核验 →"
+          ></button>
+          <button
+            hidden
+            type="button"
+            id="apply"
+            class="secondary"
+            data-en="Check this operation →"
+            data-zh="用这项证据检查钱包 →"
           ></button>
         </div>
       </section>
     </main>
     <footer class="wrap">
-      <span>CommonTab Studio</span
+      <span>TokenFit · CommonTab Studio</span
       ><a
-        href="https://www.circle.com/blog/native-usdc-now-available-on-polygon-pos"
-        target="_blank"
-        rel="noopener"
-        data-en="Polygon token reference ↗"
-        data-zh="Polygon 代币合约对照 ↗"
+        href="./README.md"
+        data-en="Technical notes ↗"
+        data-zh="技术说明 ↗"
       ></a>
     </footer>
+    <dialog id="wallet-dialog" aria-labelledby="edit-title">
+      <form method="dialog" class="dialoghead">
+        <h2 id="edit-title" data-en="Wallet balances" data-zh="钱包余额"></h2>
+        <button class="close" type="submit" aria-label="Close / 关闭">×</button>
+      </form>
+      <div class="wallet-tabs">
+        <button
+          type="button"
+          id="tab-practice"
+          class="secondary"
+          data-en="Practice wallet"
+          data-zh="试玩余额"
+        ></button
+        ><button
+          type="button"
+          id="tab-address"
+          class="secondary"
+          data-en="Public address"
+          data-zh="公开地址"
+        ></button>
+      </div>
+      <form id="practice-wallet">
+        <div class="pair">
+          <div>
+            <label for="bridged">USDC.e</label
+            ><input
+              id="bridged"
+              inputmode="decimal"
+              value="126"
+              maxlength="19"
+              required
+            />
+          </div>
+          <div>
+            <label for="native">USDC</label
+            ><input
+              id="native"
+              inputmode="decimal"
+              value="0"
+              maxlength="19"
+              required
+            />
+          </div>
+        </div>
+        <button
+          class="darkbutton"
+          type="submit"
+          data-en="Use these balances →"
+          data-zh="使用这组余额 →"
+        ></button>
+      </form>
+      <form id="address-wallet" hidden>
+        <label
+          for="wallet-address"
+          data-en="Polygon wallet address"
+          data-zh="Polygon 钱包地址"
+        ></label
+        ><input
+          id="wallet-address"
+          placeholder="0x…"
+          spellcheck="false"
+          autocomplete="off"
+          required
+        />
+        <p
+          class="hint"
+          data-en="Reads both token balances at one Polygon block. No wallet connection or signature."
+          data-zh="在同一 Polygon 区块读取两种代币余额，无需连接钱包或签名。"
+        ></p>
+        <button
+          id="import-wallet"
+          type="submit"
+          class="darkbutton"
+          data-en="Read balances →"
+          data-zh="读取余额 →"
+        ></button>
+      </form>
+      <div id="wallet-message" role="status"></div>
+    </dialog>
     <script type="module" src="./ui.mjs"></script>
   </body>
 </html>

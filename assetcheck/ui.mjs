@@ -1,3 +1,4 @@
+import { evidenceReport, inspectDestinations } from "./inspection.mjs";
 import {
   assets,
   urls,
@@ -6,10 +7,6 @@ import {
   quantity,
   validDate,
   assetKey,
-  krakenPolicy,
-  marketPolicy,
-  plan,
-  withQuote,
   rehearse,
   marketAddress,
   passages,
@@ -18,10 +15,9 @@ import {
 import {
   directoryURL,
   verifyDirectory,
-  readIdentity,
   readMarket,
-  readQuote,
-  matchingQuote,
+  readWalletBalances,
+  normalizeWalletAddress,
 } from "./network.mjs";
 import { simulateSwap } from "./rehearsal.mjs";
 const $ = (id) => document.getElementById(id);
@@ -51,12 +47,8 @@ function localize() {
   set("lang", zh ? "English" : "中文");
 }
 function formFields() {
-  const kraken = $("target").value === "kraken",
-    withdraw = kraken && $("action").value === "withdraw";
-  $("kraken-fields").hidden = !kraken;
   $("contract-fields").hidden = $("target").value !== "contract";
-  $("amount-row").hidden = withdraw;
-  for (const id of ["bridged", "native"]) $(id).disabled = withdraw;
+  markSelected();
 }
 function noticeFields() {
   $("notice-url-row").hidden = $("source").value !== "url";
@@ -105,31 +97,6 @@ let generation = 0,
   cancelRead,
   foundOp = null,
   foundContract = null;
-const wallet = () => ({
-  bridged: $("bridged").value,
-  native: $("native").value,
-});
-function clearResult() {
-  ++generation;
-  last = null;
-  $("result").removeAttribute("data-state");
-  set("result", "");
-  set("receipt", "");
-  set("sources", "");
-  $("practice").hidden = true;
-  set("status", tr("Ready", "待检查"));
-  $("result").append(
-    node("h3", tr("Ready to check", "可以开始检查了")),
-    node(
-      "p",
-      tr(
-        "Run the check to compare the destination with your balances.",
-        "点击检查，对照目标要求和钱包余额。",
-      ),
-    ),
-  );
-  $("check").disabled = false;
-}
 function blockLink(chain, block) {
   return (
     (chain === 137
@@ -217,12 +184,12 @@ function outcome(state) {
     next = tr(
       "You can prepare the full " +
         quantity(r.amount) +
-        " from the practice wallet without a swap.",
-      "试玩钱包已有足额的 " + quantity(r.amount) + "，可以省掉兑换。",
+        " from this wallet without a swap.",
+      "当前钱包已有足额的 " + quantity(r.amount) + "，可以省掉兑换。",
     );
   if (r.status === "convert")
     next = tr(
-      "Only the missing amount is quoted. The rest of the practice wallet stays where it is.",
+      "Only the missing amount is quoted. The rest of your wallet stays where it is.",
       "Uniswap 只询价缺少的部分，余额中已有的原生或桥接币会优先使用。",
     );
   if (r.status === "withdraw")
@@ -235,7 +202,7 @@ function outcome(state) {
       "The quoted input including a 0.5% buffer exceeds your " +
         symbol(r.from) +
         " balance.",
-      "计入 0.5% 价格余量后，需要的 " + symbol(r.from) + " 超出了试玩余额。",
+      "计入 0.5% 价格余量后，需要的 " + symbol(r.from) + " 超出了钱包余额。",
     );
   if (r.status === "review") {
     const reasons = {
@@ -300,7 +267,7 @@ function outcome(state) {
   }
   const details = node("details", "");
   details.className = "trace";
-  details.open = true;
+  details.open = false;
   details.append(
     node("summary", tr("What the agent checked", "Agent 核对了什么")),
   );
@@ -361,7 +328,7 @@ function outcome(state) {
     trace(
       tr(
         "Use “Check compatibility” for a fresh onchain quote. Gas is separate.",
-        "点击“检查能否使用”可读取最新链上报价，Gas 另计。",
+        "点击“实时核对”可读取最新链上报价，Gas 另计。",
       ),
     );
   details.append(list);
@@ -394,174 +361,338 @@ function outcome(state) {
     compare.type = "button";
     compare.id = "compare-destination";
     compare.onclick = () => {
-      $("target").value = target === "kraken" ? "compound" : "kraken";
-      $("action").value = "deposit";
-      formFields();
-      check();
+      chooseDestination(target === "kraken" ? "compound" : "kraken");
     };
     refs.append(compare);
   }
   details.append(refs);
+  const save = node(
+    "button",
+    tr("Download evidence (.json) ↓", "下载核验记录 (.json) ↓"),
+  );
+  save.className = "compare";
+  save.type = "button";
+  save.id = "export-evidence";
+  save.onclick = () => {
+    const json = evidenceReport(
+      state,
+      $("amount").value,
+      importedWallet
+        ? { mode: "public-address", block: importedWallet.block }
+        : { mode: "practice" },
+      receipts.get(state)?.data,
+    );
+    const url = URL.createObjectURL(
+      new Blob([json], { type: "application/json" }),
+    );
+    const anchor = document.createElement("a");
+    anchor.href = url;
+    anchor.download = "tokenfit-" + state.target + "-evidence.json";
+    anchor.click();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+  };
+  refs.append(save);
   $("sources").replaceChildren(details);
+  $("practice").disabled = false;
+  const previous = receipts.get(state);
+  if (previous) {
+    $("receipt").append(previous.element.cloneNode(true));
+    $("practice").hidden = true;
+  }
 }
-async function check(live = true, expected = null) {
-  const seq = ++generation;
-  const target = $("target").value,
-    action = $("action").value,
-    day = $("day").value,
-    amount = $("amount").value,
-    bal = wallet();
-  $("check").disabled = true;
+let views = null;
+const receipts = new WeakMap();
+let refreshTimer;
+let expectedContract = null;
+let walletData = { native: "0", bridged: "126" };
+let practiceData = { ...walletData };
+let importedWallet = null;
+let walletRequest = 0;
+
+const venueName = (key) =>
+  key === "kraken"
+    ? "Kraken"
+    : key === "compound"
+      ? "Compound III"
+      : tr("Polygon contract", "Polygon 合约");
+function wallet() {
+  return { ...walletData };
+}
+
+function showWallet() {
+  set(
+    "wallet-title",
+    importedWallet
+      ? tr("Public wallet", "公开钱包")
+      : tr("Practice wallet", "试玩钱包"),
+  );
+  for (const key of ["native", "bridged"])
+    set("balance-" + key, walletData[key]);
+  const origin = $("wallet-origin");
+  if (!importedWallet) {
+    origin.textContent = tr(
+      "Editable balances · no wallet connection",
+      "余额可编辑 · 无需连接钱包",
+    );
+  } else {
+    origin.replaceChildren(
+      document.createTextNode(
+        importedWallet.address.slice(0, 8) +
+          "…" +
+          importedWallet.address.slice(-6) +
+          " · Polygon",
+      ),
+      link("#" + importedWallet.block, blockLink(137, importedWallet.block)),
+    );
+  }
+}
+function walletTab(publicAddress) {
+  walletRequest++;
+  $("practice-wallet").hidden = publicAddress;
+  $("address-wallet").hidden = !publicAddress;
+  for (const [id, active] of [
+    ["tab-practice", !publicAddress],
+    ["tab-address", publicAddress],
+  ])
+    $(id).setAttribute("aria-pressed", String(active));
+  $("import-wallet").disabled = false;
+  set("wallet-message", "");
+}
+$("wallet-edit").onclick = () => {
+  $("bridged").value = practiceData.bridged;
+  $("native").value = practiceData.native;
+  $("wallet-address").value = importedWallet?.address || "";
+  walletTab(!!importedWallet);
+  $("wallet-dialog").showModal();
+};
+$("tab-practice").onclick = () => walletTab(false);
+$("tab-address").onclick = () => walletTab(true);
+$("wallet-dialog").addEventListener("close", () => {
+  walletRequest++;
+});
+$("practice-wallet").onsubmit = (event) => {
+  event.preventDefault();
+  try {
+    practiceData = {
+      native: quantity(units($("native").value)),
+      bridged: quantity(units($("bridged").value)),
+    };
+  } catch {
+    set(
+      "wallet-message",
+      tr(
+        "Enter two non-negative amounts, up to six decimal places.",
+        "请填写两项非负余额，最多六位小数。",
+      ),
+    );
+    return;
+  }
+  importedWallet = null;
+  walletData = { ...practiceData };
+  $("wallet-dialog").close();
+  showWallet();
+  check();
+};
+$("address-wallet").onsubmit = async (event) => {
+  event.preventDefault();
+  const seq = ++walletRequest;
+  try {
+    const address = normalizeWalletAddress($("wallet-address").value);
+    $("import-wallet").disabled = true;
+    set(
+      "wallet-message",
+      tr(
+        "Reading both contracts at the same block…",
+        "正在同一区块读取两份代币合约…",
+      ),
+    );
+    const observed = await readWalletBalances(address);
+    if (seq !== walletRequest || !$("wallet-dialog").open) return;
+    const amounts = {
+      native: quantity(observed.balances.native),
+      bridged: quantity(observed.balances.bridged),
+    };
+    for (const value of Object.values(amounts)) units(value);
+    importedWallet = observed;
+    walletData = amounts;
+    $("wallet-dialog").close();
+    showWallet();
+    check();
+  } catch (error) {
+    if (seq !== walletRequest) return;
+    const invalid =
+      error.message === "address" || error.code === "INVALID_ARGUMENT";
+    set(
+      "wallet-message",
+      invalid
+        ? tr(
+            "Use a valid Polygon 0x address.",
+            "请输入有效的 Polygon 0x 地址。",
+          )
+        : tr(
+            "The balances could not be read. Your existing wallet is still selected.",
+            "暂时无法读取两种余额，当前仍使用原钱包。",
+          ),
+    );
+  } finally {
+    if (seq === walletRequest) $("import-wallet").disabled = false;
+  }
+};
+
+const stateLabels = {
+  direct: ["Ready as is", "可直接使用"],
+  convert: ["Swap needed", "需要兑换"],
+  withdraw: ["Withdrawal rules", "提现规则"],
+  short: ["Over balance", "余额不足"],
+  review: ["Needs evidence", "需要核实"],
+};
+function markSelected() {
+  for (const key of ["kraken", "compound"])
+    $("route-" + key).setAttribute(
+      "aria-pressed",
+      String($("target").value === key),
+    );
+  set("selected-name", venueName($("target").value));
+}
+function renderCards() {
+  markSelected();
+  for (const key of ["kraken", "compound"]) {
+    const v = views?.[key],
+      r = v?.result;
+    const kind = r?.status || (v?.error ? "review" : "loading");
+    $("route-" + key).dataset.kind = kind;
+    set(
+      "decision-" + key,
+      r
+        ? tr(...stateLabels[kind])
+        : v?.error
+          ? tr("Check inputs", "检查输入")
+          : tr("Checking…", "核对中…"),
+    );
+    const accepted = v?.policy?.accepted
+      ?.map((k) => assets[k].symbol)
+      .join(" / ");
+    const note = accepted
+      ? (key === "kraken"
+          ? v.action === "withdraw"
+            ? tr("Withdrawals · ", "可提取 · ")
+            : tr("Deposits · ", "可充值 · ")
+          : tr("Contract accepts · ", "合约接受 · ")) + accepted
+      : r?.reason === "paused"
+        ? tr("Contract reports supply paused", "合约已暂停存入")
+        : v
+          ? tr("See decision below", "查看下方判断")
+          : tr("Checking the evidence", "正在核对证据");
+    set("reason-" + key, note);
+  }
+  if (!views) {
+    set("mode", tr("Checking sources…", "核对来源中…"));
+    return;
+  }
+  const modes = Object.values(views).flatMap((v) =>
+    [v.idMode, v.marketMode, v.quoteMode].filter(Boolean),
+  );
+  set(
+    "mode",
+    modes.length && modes.every((m) => m === "live")
+      ? tr("Live chain reads", "实时链上读取")
+      : modes.includes("live")
+        ? tr("Live + recorded reads", "实时读取 + 区块快照")
+        : tr("Recorded evidence", "区块快照"),
+  );
+}
+function showSelection() {
+  markSelected();
+  const view = views?.[$("target").value];
+  if (!view) return;
+  if (view.error) {
+    last = null;
+    showError(view.error);
+    return;
+  }
+  last = view;
+  outcome(view);
+}
+function showError(code) {
+  $("result").dataset.state = "error";
   $("practice").hidden = true;
-  last = null;
   set("receipt", "");
   set("sources", "");
-  $("result").removeAttribute("data-state");
+  set("status", tr("Check stopped", "已停止"));
+  const errors = {
+    amount: [
+      "Enter a positive target and two valid balances (up to six decimals).",
+      "请输入大于零的目标数量与两项有效余额，最多六位小数。",
+    ],
+    address: [
+      "Enter a Polygon contract address or PolygonScan link.",
+      "请输入 Polygon 合约地址或 PolygonScan 链接。",
+    ],
+    date: ["Choose a valid date.", "请选择有效日期。"],
+    identity: [
+      "Could not verify the ENS identity and signed directory. Refresh to retry.",
+      "未能验证 ENS 身份与签名目录，可重新实时核对。",
+    ],
+  };
+  set("result", tr(...(errors[code] || errors.identity)));
+}
+async function check(live = true, expected = expectedContract) {
+  clearTimeout(refreshTimer);
+  const seq = ++generation;
+  last = null;
+  views = null;
+  $("check").disabled = true;
+  $("practice").hidden = true;
+  set("receipt", "");
+  set("sources", "");
   set("status", tr("Checking", "正在核对"));
+  delete $("result").dataset.state;
   set(
     "result",
     tr(
-      "Reading the destination and verifying sources…",
-      "正在核对目标与资料来源…",
+      "Checking the destination, token and available balance…",
+      "正在核对目的地、代币版本与可用余额…",
     ),
   );
+  renderCards();
+  const request = {
+    live,
+    expected,
+    day: $("day").value,
+    action: $("action").value,
+    amount: $("amount").value,
+    bal: wallet(),
+    custom: $("target").value === "contract" ? $("contract").value : null,
+  };
   try {
-    const { dir, snap } = await evidence;
-    let trusted = dir;
-    const addr =
-      target === "contract" ? marketAddress($("contract").value) : compound;
-    if (target === "contract" && !addr) throw Error("address");
-    if (target === "kraken" && !validDate(day)) throw Error("date");
-    if (target !== "kraken" || action !== "withdraw") {
-      if (!units(amount)) throw Error("amount");
-      units(bal.native);
-      units(bal.bridged);
-    }
-    let identity = snap.identity,
-      idMode = "recorded";
-    let policy,
-      sourceRead,
-      marketMode = "recorded",
-      quoteMode = "recorded";
-    // A live disagreement stops the check. Only an unavailable RPC permits the labeled replay.
-    const identityTask = (async () => {
-      if (live) {
-        try {
-          identity = await readIdentity();
-          idMode = "live";
-        } catch (e) {
-          if (e.authoritative) throw e;
-        }
-      }
-      if (idMode === "live") {
-        if (identity.endpoint !== snap.identity.endpoint)
-          throw Error("identity");
-        const card = await json(identity.endpoint);
-        if (
-          card.name !== "commontab.eth" ||
-          card.assetDirectory !== directoryURL ||
-          card.signer?.toLowerCase() !== identity.signer.toLowerCase()
-        )
-          throw Error("identity");
-        trusted = await json(card.assetDirectory);
-      }
-      verifyDirectory(trusted, identity);
-      if (
-        trusted.data.chain !== 137 ||
-        Object.keys(assets).some(
-          (k) => trusted.data.tokens[k].address !== assets[k].address,
-        )
-      )
-        throw Error("identity");
-    })();
-    const targetTask = (async () => {
-      if (target === "kraken") return;
-      const known = addr.toLowerCase() === snap.market.address.toLowerCase();
-      if (live) {
-        try {
-          sourceRead = await readMarket(addr);
-          marketMode = "live";
-        } catch (e) {
-          if (e.authoritative) {
-            policy = { kind: "unknown", reason: "unsupported" };
-            return;
-          }
-        }
-      }
-      if (!sourceRead && known) sourceRead = snap.market;
-      policy = sourceRead
-        ? marketPolicy(sourceRead)
-        : { kind: "unknown", reason: live ? "rpc" : "before" };
-    })();
-    await Promise.all([identityTask, targetTask]);
-    if (target === "kraken")
-      policy = krakenPolicy(trusted.data.kraken, day, action);
-    if (
-      expected &&
-      (!sourceRead ||
-        marketMode !== "live" ||
-        assetKey(sourceRead.asset) !== expected)
-    )
-      policy = { kind: "unknown", reason: "conflict" };
-    let result = plan(policy, bal, amount);
-    if (result.status === "quote") {
-      let q,
-        blocked = false;
-      if (live)
-        try {
-          q = await readQuote(result.from, result.out, result.shortfall);
-          quoteMode = "live";
-        } catch (e) {
-          blocked = !!e.authoritative;
-        }
-      if (!q && !blocked)
-        q = matchingQuote(snap, result.from, result.out, result.shortfall);
-      result = q ? withQuote(result, q) : { status: "review", reason: "quote" };
-    }
+    const results = await inspectDestinations(request, await evidence, json);
     if (seq !== generation) return;
-    last = {
-      result,
-      identity,
-      idMode,
-      policy,
-      target,
-      sourceRead,
-      marketMode,
-      quoteMode,
-      live,
-      action,
-      day,
-      bal,
-    };
-    outcome(last);
-  } catch (e) {
+    views = results;
+    renderCards();
+    showSelection();
+  } catch (error) {
     if (seq !== generation) return;
-    const errors = {
-      amount: [
-        "Enter a positive target and non-negative balances, with up to six decimals.",
-        "目标数量须大于零，余额须大于等于零，最多六位小数。",
-      ],
-      address: [
-        "Enter a Polygon contract address or a PolygonScan address link.",
-        "请填写 Polygon 合约地址或 PolygonScan 地址链接。",
-      ],
-      date: ["Choose a valid date.", "请选择有效日期。"],
-    };
-    $("result").dataset.state = "error";
-    set("status", tr("Check stopped", "已停止"));
-    set(
-      "result",
-      tr(
-        ...(errors[e.message] || [
-          "The signed directory or its ENS identity could not be verified. Reload to retry.",
-          "未能验证签名目录及其 ENS 身份。请刷新再试。",
-        ]),
-      ),
-    );
+    for (const key of ["kraken", "compound"]) {
+      set("decision-" + key, tr("Unverified", "未核实"));
+      set("reason-" + key, tr("Source verification stopped", "来源核验已停止"));
+    }
+    set("mode", tr("Unavailable", "读取失败"));
+    showError(error.message);
   } finally {
     if (seq === generation) $("check").disabled = false;
   }
 }
+function chooseDestination(key) {
+  $("target").value = key;
+  formFields();
+  // A rehearsal in progress belongs to the previous selection.
+  if (views?.[key]) {
+    generation++;
+    showSelection();
+  } else if (key === "contract" || !$("check").disabled)
+    check(key === "contract" && !!$("contract").value);
+}
+
 $("practice").onclick = async () => {
   if (!last || last.result.status !== "convert") return;
   const view = last,
@@ -656,15 +787,19 @@ $("practice").onclick = async () => {
         node(
           "p",
           tr(
-            "Practice balances only. No funds sent to Kraken or Compound.",
-            "仅使用试玩余额，未向 Kraken 或 Compound 转入资金。",
+            "Read-only rehearsal. Balances are simulated.",
+            "这是只读演练，余额变动仅发生在模拟中。",
           ),
         ),
       );
+      const data = proof
+        ? { mode, ...proof }
+        : { mode: "estimate", afterTokens: after };
+      receipts.set(view, { data, element: box });
       $("receipt").replaceChildren(box);
       $("practice").hidden = true;
     }
-    $("practice").disabled = false;
+    if (seq === generation) $("practice").disabled = false;
   }
 };
 function invalidateReader() {
@@ -679,6 +814,7 @@ function invalidateReader() {
     cancelRead = null;
   }
   $("apply").hidden = true;
+  $("correct").hidden = true;
   set("answer", "");
   $("read").disabled = false;
   if (readerWorker) {
@@ -906,6 +1042,19 @@ $("read").onclick = async () => {
             blockLink(137, actual.block),
           ),
         );
+        const proof = node("div", "");
+        proof.className = "proof-grid";
+        for (const [label, value] of [
+          [tr("Notice claims", "公告声称"), assets[external.version].symbol],
+          [tr("Contract returns", "合约返回"), sym],
+        ]) {
+          const item = node("div", "");
+          item.append(node("span", label), node("b", value));
+          proof.append(item);
+        }
+        readingNote.before(proof);
+        $("correct").hidden =
+          matches || source !== "example" || notice !== exampleNotice;
         $("answer").dataset.crosscheck = matches ? "match" : "hold";
         if (matches) {
           foundOp = "contract";
@@ -966,8 +1115,9 @@ $("apply").onclick = () => {
   if (foundOp === "contract" && foundContract) {
     $("target").value = "contract";
     $("contract").value = foundContract.address;
+    expectedContract = foundContract.version;
     formFields();
-    check(true, foundContract.version);
+    check(true, expectedContract);
     $("result").scrollIntoView({ behavior: "smooth", block: "center" });
     return;
   }
@@ -984,26 +1134,52 @@ function start() {
   if (params.get("action") === "withdraw") $("action").value = "withdraw";
   if (validDate(params.get("date") || "")) $("day").value = params.get("date");
   formFields();
+  showWallet();
   noticeFields();
   check(false);
 }
-for (const id of [
-  "target",
-  "action",
-  "day",
-  "amount",
-  "bridged",
-  "native",
-  "contract",
-]) {
-  $(id).addEventListener(
-    $(id).tagName === "SELECT" ? "change" : "input",
-    () => {
-      formFields();
-      clearResult();
-    },
-  );
+$("target").onchange = () => chooseDestination($("target").value);
+for (const key of ["kraken", "compound"])
+  $("route-" + key).onclick = () => chooseDestination(key);
+$("inspect-contract").onclick = () => check();
+for (const id of ["action", "day", "amount", "contract"]) {
+  $(id).addEventListener(id === "action" ? "change" : "input", () => {
+    if (id === "contract") expectedContract = null;
+    ++generation;
+    last = null;
+    views = null;
+    renderCards();
+    $("practice").hidden = true;
+    set("receipt", "");
+    set("sources", "");
+    delete $("result").dataset.state;
+    set("result", "");
+    set("status", tr("Checking", "正在核对"));
+    clearTimeout(refreshTimer);
+    refreshTimer = setTimeout(() => check(), 350);
+  });
 }
+function loadExample(run) {
+  $("source").value = "example";
+  $("source").dispatchEvent(new Event("change"));
+  $("reader").scrollIntoView({ block: "start" });
+  if (run) $("read").click();
+  else $("read").focus({ preventScroll: true });
+}
+$("challenge").onclick = () => loadExample(true);
+$("load-example").onclick = () => loadExample(false);
+$("correct").onclick = () => {
+  if (
+    $("source").value !== "example" ||
+    $("notice-text").value !== exampleNotice
+  )
+    return;
+  $("notice-text").value = exampleNotice.replace(
+    "native USDC only",
+    "bridged USDC.e only",
+  );
+  $("read").click();
+};
 for (const id of ["source", "question", "notice-text", "notice-url"]) {
   $(id).addEventListener(
     $(id).tagName === "SELECT" ? "change" : "input",
@@ -1030,8 +1206,9 @@ $("lang").onclick = () => {
   zh = !zh;
   localize();
   invalidateReader();
-  if (last) outcome(last);
-  else clearResult();
+  showWallet();
+  renderCards();
+  if (views) showSelection();
   const url = new URL(location.href);
   url.searchParams.set("lang", zh ? "zh" : "en");
   history.replaceState(null, "", url);

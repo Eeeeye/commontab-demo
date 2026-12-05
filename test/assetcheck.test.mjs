@@ -173,3 +173,171 @@ test("links only unambiguous, current text claims to an identified Polygon contr
     null,
   );
 });
+
+import {
+  evidenceReport,
+  inspectDestinations,
+} from "../assetcheck/inspection.mjs";
+import {
+  readWalletBalances,
+  normalizeWalletAddress,
+} from "../assetcheck/network.mjs";
+const release = { dir, snap };
+const input = {
+  live: false,
+  bal: wallet,
+  amount: "100",
+  day: "2026-12-05",
+  action: "deposit",
+};
+const card = {
+  name: "commontab.eth",
+  signer: snap.identity.signer,
+  assetDirectory:
+    "https://eeeeye.github.io/commontab-demo/assetcheck/directory.json",
+};
+const served = async (url) => (url === snap.identity.endpoint ? card : dir);
+
+test("compares both destinations and isolates an invalid custom address or amount", async () => {
+  const rows = await inspectDestinations(
+    { ...input, custom: "bad" },
+    release,
+    served,
+  );
+  assert.equal(rows.kraken.result.status, "convert");
+  assert.equal(rows.compound.result.status, "direct");
+  assert.equal(rows.contract.error, "address");
+  const withdrawal = await inspectDestinations(
+    { ...input, amount: "", action: "withdraw" },
+    release,
+    served,
+  );
+  assert.equal(withdrawal.kraken.result.status, "withdraw");
+  assert.equal(withdrawal.compound.error, "amount");
+});
+test("shared market and quote observations run once, with separate chain provenance", async () => {
+  let names = 0,
+    markets = 0,
+    quotes = 0;
+  const live = {
+    readIdentity: async () => {
+      names++;
+      return snap.identity;
+    },
+    readMarket: async () => {
+      markets++;
+      return { ...snap.market, asset: assets.native.address };
+    },
+    readQuote: async (from, to, amount) => {
+      quotes++;
+      return matchingQuote(snap, from, to, amount);
+    },
+  };
+  const rows = await inspectDestinations(
+    { ...input, live: true, custom: snap.market.address, expected: "bridged" },
+    release,
+    served,
+    live,
+  );
+  assert.deepEqual([names, markets, quotes], [1, 1, 1]);
+  assert.equal(rows.kraken.quoteMode, "live");
+  assert.equal(rows.compound.result.status, "convert");
+  assert.deepEqual(rows.contract.result, {
+    status: "review",
+    reason: "conflict",
+  });
+});
+test("an authoritative chain rejection blocks that route and never falls back to older quotes", async () => {
+  const reject = async () => {
+    throw Object.assign(Error("unsupported"), { authoritative: true });
+  };
+  const partial = {
+    readIdentity: async () => {
+      throw Error("network");
+    },
+    readMarket: reject,
+    readQuote: reject,
+  };
+  const rows = await inspectDestinations(
+    { ...input, live: true },
+    release,
+    served,
+    partial,
+  );
+  assert.equal(rows.compound.result.reason, "unsupported");
+  assert.equal(rows.kraken.result.reason, "quote");
+  assert.equal(rows.kraken.idMode, "recorded");
+  await assert.rejects(
+    inspectDestinations({ ...input, live: true }, release, served, {
+      ...partial,
+      readIdentity: reject,
+    }),
+  );
+});
+test("a present wallet address is read at one Polygon block and preserves token precision", async () => {
+  let heads = 0;
+  const keys = [];
+  const reader = async (chain, readAtBlock) => {
+    assert.equal(chain, 137);
+    heads++;
+    const result = await readAtBlock(async (token, data) => {
+      keys.push(token);
+      assert.equal(
+        data.toLowerCase(),
+        "0x70a08231" +
+          snap.market.address.slice(2).toLowerCase().padStart(64, "0"),
+      );
+      const value = token === assets.native.address ? 123456789012345678n : 0n;
+      return "0x" + value.toString(16).padStart(64, "0");
+    });
+    return { ...result, block: 1 };
+  };
+  const data = await readWalletBalances(snap.market.address, reader);
+  assert.equal(heads, 1);
+  assert.deepEqual(
+    keys.sort(),
+    Object.values(assets)
+      .map((a) => a.address)
+      .sort(),
+  );
+  assert.deepEqual(data.balances, {
+    native: "123456789012345678",
+    bridged: "0",
+  });
+  assert.equal(data.block, 1);
+  for (const bad of [
+    "0x" + "0".repeat(40),
+    "",
+    "alice.eth",
+    "https://example.com",
+  ])
+    assert.throws(() => normalizeWalletAddress(bad));
+});
+
+test("exported evidence distinguishes a recorded quote from an EVM rehearsal and omits the wallet address", async () => {
+  const { kraken } = await inspectDestinations(input, release, served);
+  const source = {
+    mode: "public-address",
+    address: snap.market.address,
+    block: 100,
+  };
+  const data = JSON.parse(
+    evidenceReport(kraken, "100", source, {
+      mode: "saved",
+      ...snap.simulation,
+    }),
+  );
+  assert.deepEqual(data.wallet, {
+    source: "public-address",
+    block: 100,
+    balancesTokens: wallet,
+  });
+  assert.equal(data.decision.shortfall, "100000000");
+  assert.equal(data.quoteMode, "recorded");
+  assert.equal(data.rehearsal.mode, "saved");
+  assert.equal(data.rehearsal.block, data.decision.quote.block);
+  const before = JSON.parse(
+    evidenceReport(kraken, "100", { mode: "practice" }),
+  );
+  assert.equal(before.rehearsal, undefined);
+});
