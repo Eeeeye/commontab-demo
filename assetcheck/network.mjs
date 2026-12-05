@@ -3,15 +3,14 @@ import {
   getAddress,
   ZeroAddress,
   dnsEncode,
+  ensNormalize,
   namehash,
   keccak256,
   toUtf8Bytes,
   verifyTypedData,
 } from "ethers";
-import { assets } from "./core.mjs?v=511965266cf0";
+import { assets } from "./core.mjs?v=423c6776fe9b";
 export const identityName = "commontab.eth";
-export const cardURL = "https://eeeeye.github.io/commontab-demo/merchant.json";
-export const directoryURL = new URL("assetcheck/directory.json", cardURL).href;
 const resolv = "0xeEeEEEeE14D718C2B47D9923Deab1335E144EeEe";
 const quoter = "0x61fFE014bA17989E743c5F6cB21bF9697530B21e";
 export const rpcs = {
@@ -48,19 +47,64 @@ export const types = {
     { name: "contentHash", type: "bytes32" },
   ],
 };
-export function typedValue(data) {
+export function publisherName(raw) {
+  try {
+    const name = ensNormalize(String(raw).trim());
+    if (name.endsWith(".eth") && name.length <= 255) return name;
+  } catch {}
+  throw Error("name");
+}
+
+export function publicHTTPS(raw) {
+  let url;
+  try {
+    url = new URL(raw);
+  } catch {
+    throw Error("url");
+  }
+  if (
+    url.protocol !== "https:" ||
+    url.username ||
+    url.password ||
+    url.port ||
+    !/^([a-z0-9-]+\.)+[a-z]{2,}$/i.test(url.hostname) ||
+    /\.(local|localhost|internal|test)$/i.test(url.hostname)
+  )
+    throw Error("url");
+  return url.href;
+}
+
+// The resolver selects the card. The EIP-712 signature binds the name and
+// the directory's exact URL, so moving that directory requires a new signature.
+export function bindDirectory(identity, card) {
+  const name = publisherName(identity.name);
+  if (
+    card?.name !== name ||
+    !identity.signer ||
+    identity.signer === ZeroAddress ||
+    card.signer?.toLowerCase() !== identity.signer.toLowerCase()
+  )
+    throw Error("identity");
   return {
-    name: identityName,
-    location: directoryURL,
+    ...identity,
+    name,
+    endpoint: publicHTTPS(identity.endpoint),
+    assetDirectory: publicHTTPS(card.assetDirectory),
+  };
+}
+
+export function typedValue(data, identity) {
+  return {
+    name: publisherName(identity.name),
+    location: publicHTTPS(identity.assetDirectory),
     contentHash: keccak256(toUtf8Bytes(JSON.stringify(data))),
   };
 }
 export function verifyDirectory(directory, identity) {
-  if (identity.endpoint !== cardURL) throw Error("identity");
   const signer = verifyTypedData(
     domain,
     types,
-    typedValue(directory.data),
+    typedValue(directory.data, identity),
     directory.signature,
   );
   if (signer.toLowerCase() !== identity.signer.toLowerCase())
@@ -105,23 +149,27 @@ export async function atHead(chain, fn) {
     }
   }
 }
-export function readIdentity() {
+export function readIdentity(rawName = identityName) {
+  const name = publisherName(rawName);
   return atHead(11155111, async (call) => {
-    const node = namehash(identityName);
+    const node = namehash(name);
     async function resolve(method, args) {
       const encoded = universal.encodeFunctionData("resolve", [
-        dnsEncode(identityName),
+        dnsEncode(name),
         records.encodeFunctionData(method, args),
       ]);
       try {
-        const [inner] = universal.decodeFunctionResult(
+        const [inner, resolver] = universal.decodeFunctionResult(
           "resolve",
           await call(resolv, encoded),
         );
-        return records.decodeFunctionResult(method, inner)[0];
+        return {
+          value: records.decodeFunctionResult(method, inner)[0],
+          resolver,
+        };
       } catch (e) {
         if (isRevert(e) || e.code === "BAD_DATA")
-          throw Object.assign(Error("identity"), { authoritative: true });
+          throw Object.assign(Error("records"), { authoritative: true });
         throw e;
       }
     }
@@ -129,7 +177,18 @@ export function readIdentity() {
       resolve("addr", [node]),
       resolve("text", [node, "agent-endpoint[web]"]),
     ]);
-    return { signer, endpoint };
+    if (
+      signer.value === ZeroAddress ||
+      !endpoint.value ||
+      signer.resolver !== endpoint.resolver
+    )
+      throw Object.assign(Error("records"), { authoritative: true });
+    return {
+      name,
+      signer: signer.value,
+      endpoint: endpoint.value,
+      resolver: endpoint.resolver,
+    };
   });
 }
 function isRevert(error) {

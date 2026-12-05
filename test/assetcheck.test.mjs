@@ -17,7 +17,14 @@ import {
   withQuote,
   rehearse,
 } from "../assetcheck/core.mjs";
-import { verifyDirectory, matchingQuote } from "../assetcheck/network.mjs";
+import {
+  bindDirectory,
+  domain,
+  types,
+  typedValue,
+  verifyDirectory,
+  matchingQuote,
+} from "../assetcheck/network.mjs";
 const read = (name) =>
   JSON.parse(
     fs.readFileSync(new URL("../assetcheck/" + name, import.meta.url), "utf8"),
@@ -25,19 +32,29 @@ const read = (name) =>
 const dir = read("directory.json"),
   snap = read("chain-evidence.json");
 const wallet = { native: "0", bridged: "126" };
+const card = {
+  name: "commontab.eth",
+  signer: snap.identity.signer,
+  assetDirectory:
+    "https://eeeeye.github.io/commontab-demo/assetcheck/directory.json",
+};
+const binding = bindDirectory({ ...snap.identity, name: card.name }, card);
 test("authenticates the ENS-bound catalog and rejects changed records or signer", () => {
-  assert.equal(verifyDirectory(dir, snap.identity), snap.identity.signer);
+  assert.equal(verifyDirectory(dir, binding), snap.identity.signer);
   assert.throws(() =>
-    verifyDirectory({ ...dir, data: { ...dir.data, chain: 1 } }, snap.identity),
+    verifyDirectory({ ...dir, data: { ...dir.data, chain: 1 } }, binding),
   );
   assert.throws(() =>
     verifyDirectory(dir, {
-      ...snap.identity,
+      ...binding,
       signer: Wallet.createRandom().address,
     }),
   );
   assert.throws(() =>
-    verifyDirectory(dir, { ...snap.identity, endpoint: "https://example.com" }),
+    verifyDirectory(dir, {
+      ...binding,
+      assetDirectory: "https://example.com/rules.json",
+    }),
   );
 });
 test("deposit and withdrawal transition separately on the exact cutoff dates", () => {
@@ -176,6 +193,7 @@ test("links only unambiguous, current text claims to an identified Polygon contr
 });
 
 import {
+  discoverPublisher,
   evidenceReport,
   inspectDestinations,
 } from "../assetcheck/inspection.mjs";
@@ -183,7 +201,7 @@ import {
   readWalletBalances,
   normalizeWalletAddress,
 } from "../assetcheck/network.mjs";
-const release = { dir, snap };
+const release = { dir, snap, card };
 const input = {
   live: false,
   bal: wallet,
@@ -191,13 +209,86 @@ const input = {
   day: "2026-12-05",
   action: "deposit",
 };
-const card = {
-  name: "commontab.eth",
-  signer: snap.identity.signer,
-  assetDirectory:
-    "https://eeeeye.github.io/commontab-demo/assetcheck/directory.json",
-};
 const served = async (url) => (url === snap.identity.endpoint ? card : dir);
+
+test("discovers a new ENS publisher and follows its live endpoint and signed directory location", async () => {
+  const key = Wallet.createRandom();
+  const name = "receipts.eth";
+  const current = {
+    name,
+    signer: key.address,
+    endpoint: "https://agent.example.org/card.json",
+    block: 717,
+  };
+  const newCard = {
+    name,
+    signer: key.address,
+    assetDirectory: "https://rules.example.org/polygon.json",
+  };
+  const signed = {
+    data: dir.data,
+    signature: await key.signTypedData(
+      domain,
+      types,
+      typedValue(dir.data, newCard),
+    ),
+  };
+  const reads = [];
+  const resolve = async (query) => {
+    assert.equal(query, name);
+    return current;
+  };
+  const fetchJSON = async (url) => {
+    reads.push(url);
+    if (url === current.endpoint) return newCard;
+    if (url === newCard.assetDirectory) return signed;
+    throw Error("unexpected URL");
+  };
+  const proof = await discoverPublisher("Receipts.ETH", fetchJSON, resolve);
+  assert.equal(proof.identity.signer, key.address);
+  assert.equal(proof.identity.block, 717);
+  assert.deepEqual(reads, [current.endpoint, newCard.assetDirectory]);
+  await assert.rejects(
+    discoverPublisher("wrong.eth", fetchJSON, async () => current),
+  );
+  newCard.assetDirectory = "https://elsewhere.example.org/policy.json";
+  await assert.rejects(discoverPublisher(name, fetchJSON, resolve), /identity/);
+});
+
+test("a modified live cutoff or unsigned signer rotation stops the wallet before it asks Uniswap", async () => {
+  const edited = structuredClone(dir);
+  edited.data.kraken.deposit = "2026-12-06";
+  let quotes = 0;
+  const chain = {
+    readIdentity: async () => snap.identity,
+    readMarket: async () => snap.market,
+    readQuote: async () => {
+      ++quotes;
+      throw Error("unexpected quote");
+    },
+  };
+  const currentInput = { ...input, live: true };
+  await assert.rejects(
+    inspectDestinations(
+      currentInput,
+      release,
+      async (url) => (url === snap.identity.endpoint ? card : edited),
+      chain,
+    ),
+    /identity/,
+  );
+  await assert.rejects(
+    inspectDestinations(currentInput, release, served, {
+      ...chain,
+      readIdentity: async () => ({
+        ...snap.identity,
+        signer: Wallet.createRandom().address,
+      }),
+    }),
+    /identity/,
+  );
+  assert.equal(quotes, 0);
+});
 
 test("compares both destinations and isolates an invalid custom address or amount", async () => {
   const rows = await inspectDestinations(

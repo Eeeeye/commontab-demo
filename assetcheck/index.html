@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en">
+<html lang="en" data-tokenfit-entry="site">
   <head>
     <meta charset="utf-8" />
     <meta
@@ -38,7 +38,7 @@
     />
     <meta name="twitter:card" content="summary_large_image" />
     <title>TokenFit · USDC compatibility</title>
-    <link rel="stylesheet" href="./app.css?v=511965266cf0" />
+    <link rel="stylesheet" href="./app.css?v=423c6776fe9b" />
     <script type="importmap">
       { "imports": { "ethers": "../ethers.js" } }
     </script>
@@ -51,7 +51,8 @@
         >
         <nav aria-label="Workspace navigation">
           <a href="#destinations" data-en="Destinations" data-zh="目的地"></a
-          ><a href="#reader" data-en="Notice reader" data-zh="公告核验"></a>
+          ><a href="#reader" data-en="Notice reader" data-zh="公告核验"></a
+          ><a href="#publisher" data-en="Publisher" data-zh="规则发布者"></a>
         </nav>
         <div class="nav-end">
           <a
@@ -290,6 +291,12 @@
             <button type="button" id="practice" hidden class="primary"></button>
             <div id="receipt"></div>
             <div id="sources"></div>
+            <a
+              class="publisher-link"
+              href="#publisher"
+              data-en="Who signed these rules? ↗"
+              data-zh="谁签发了这些规则？↗"
+            ></a>
           </div>
         </div>
       </section>
@@ -400,6 +407,61 @@
             data-en="Check this operation →"
             data-zh="用这项证据检查钱包 →"
           ></button>
+        </div>
+      </section>
+      <section id="publisher" class="reader" aria-labelledby="publisher-title">
+        <div class="reader-intro">
+          <h2
+            id="publisher-title"
+            data-en="Who signed the deposit rules?"
+            data-zh="谁签发了充值规则？"
+          ></h2>
+          <p
+            data-en="Start with an ENS name. The wallet follows its live records to the publisher and checks the signature on its rules. Try changing the cutoff date afterward."
+            data-zh="输入 ENS 名称，钱包会根据链上记录找到发布者，再核对规则的签名。验完后，你可以亲手改一次截止日期。"
+          ></p>
+        </div>
+        <div class="reader-form">
+          <form id="publisher-form">
+            <label
+              for="publisher-name"
+              data-en="Publisher’s ENS name on Sepolia"
+              data-zh="发布者在 Sepolia 的 ENS 名称"
+            ></label>
+            <div class="publisher-controls">
+              <input
+                id="publisher-name"
+                required
+                maxlength="255"
+                autocapitalize="none"
+                spellcheck="false"
+              />
+              <button
+                class="darkbutton"
+                type="submit"
+                data-en="Verify live"
+                data-zh="实时验签"
+              ></button>
+            </div>
+          </form>
+          <div id="publisher-status" role="status" aria-live="polite"></div>
+          <form id="publisher-edit" hidden>
+            <label
+              for="publisher-cutoff"
+              data-en="Kraken deposit cutoff in your test copy"
+              data-zh="测试副本中的 Kraken 充值截止日"
+            ></label>
+            <div class="publisher-controls">
+              <input id="publisher-cutoff" type="date" required />
+              <button
+                class="secondary"
+                type="submit"
+                data-en="Check this copy"
+                data-zh="验证这份副本"
+              ></button>
+            </div>
+            <p id="publisher-edit-result" role="status" aria-live="polite"></p>
+          </form>
         </div>
       </section>
     </main>
@@ -520,7 +582,46 @@
         data-zh="英文解说，附英文字幕。"
       ></p>
     </dialog>
+    <template id="local-entry">
+      <main class="wrap">
+        <section class="hero">
+          <div class="intro">
+            <h1>TokenFit</h1>
+            <p id="local-status" role="status">正在连接本机试玩…</p>
+            <p id="local-help">
+              在 Finder 里双击项目目录中的「打开
+              TokenFit.command」，即可启动本地试玩。
+            </p>
+            <div class="hero-links">
+              <button type="button" class="darkbutton" id="local-retry">
+                重新连接
+              </button>
+              <a
+                id="local-online"
+                href="https://eeeeye.github.io/commontab-demo/assetcheck/?lang=zh"
+                >打开在线版</a
+              >
+            </div>
+          </div>
+        </section>
+      </main>
+    </template>
     <script type="application/json" id="release-evidence">{"examples":{"model":"flan-t5-small","encoderGitBlob":"5955953089f5c35728df7c2eebe031b6dbe809c5","decoderGitBlob":"c2429a88f42ee7d4916b3eeb70f0597739b50053","readings":[{"question":"Which USDC does this Polygon market accept for deposits?","notice":"The Polygon market at 0xF25212E676D1F7F89Cd72fFEe66158f541246445 accepts deposits in native USDC only. Please keep the receipt for your records.","action":"deposit","line":"The Polygon market at 0xF25212E676D1F7F89Cd72fFEe66158f541246445 accepts deposits in native USDC only."},{"question":"Which USDC does this Polygon market accept for deposits?","notice":"The Polygon market at 0xF25212E676D1F7F89Cd72fFEe66158f541246445 accepts deposits in bridged USDC.e only. Please keep the receipt for your records.","action":"deposit","line":"The Polygon market at 0xF25212E676D1F7F89Cd72fFEe66158f541246445 accepts deposits in bridged USDC.e only."}]},"directory":{"data":{"publisher":"CommonTab Studio","network":"Polygon PoS","chain":137,"tokens":{"native":{"symbol":"USDC","address":"0x3c499c542cef5e3811e1192ce70d8cc03d5c3359"},"bridged":{"symbol":"USDC.e","address":"0x2791bca1f2de4661ed88a30c99a7a9449aa84174"}},"source":"https://www.circle.com/blog/native-usdc-now-available-on-polygon-pos","markets":[{"address":"0xF25212E676D1F7F89Cd72fFEe66158f541246445","source":"https://github.com/compound-finance/comet/blob/main/deployments/polygon/usdc/roots.json"}],"kraken":{"published":"2026-11-05","deposit":"2026-11-16","withdraw":"2026-12-14","source":"https://support.kraken.com/articles/usdce-support-ending-arbitrum-optimism-polygon","evidence":["On Polygon, Kraken disables deposits of bridged USDC.e from November 16, 2026.","Polygon withdrawals of bridged USDC.e remain available until December 14, 2026, when Kraken disables them.","Native USDC on Polygon remains available for both deposits and withdrawals.","Trading and the USDC balance within a Kraken account are unaffected by this change."]}},"signature":"0x78198796a8544579e83db35e64dd9cbcf1e379a17a7726ad227c762ed5a375de38fad224c046f79e3160024704c759d4434cf7c7701cb4212a5d8914f31651431b"},"snapshot":{"identity":{"signer":"0x85d03036A334cd479Afa1a595fFbC38eb19d00c1","endpoint":"https://eeeeye.github.io/commontab-demo/merchant.json","block":12272009,"time":"2026-12-04T21:45:48.000Z","chain":11155111},"market":{"address":"0xF25212E676D1F7F89Cd72fFEe66158f541246445","asset":"0x2791Bca1f2de4661ED88A30C99A7a9449Aa84174","method":"baseToken()","paused":false,"block":98476844,"time":"2026-12-04T21:45:56.000Z","chain":137},"quotes":[{"from":"bridged","out":"native","amountOut":"100000000","fee":100,"amountIn":"100010877","tiers":[{"fee":100,"amountIn":"100010877"},{"fee":500,"amountIn":"100050923"}],"block":98476844,"time":"2026-12-04T21:45:56.000Z","chain":137},{"from":"bridged","out":"native","amountOut":"60000000","fee":100,"amountIn":"60006524","tiers":[{"fee":100,"amountIn":"60006524"},{"fee":500,"amountIn":"60030416"}],"block":98476845,"time":"2026-12-04T21:45:58.000Z","chain":137},{"from":"bridged","out":"native","amountOut":"25000000","fee":100,"amountIn":"25002718","tiers":[{"fee":100,"amountIn":"25002718"},{"fee":500,"amountIn":"25012624"}],"block":98476845,"time":"2026-12-04T21:45:58.000Z","chain":137},{"from":"native","out":"bridged","amountOut":"100000000","fee":100,"amountIn":"100009148","tiers":[{"fee":100,"amountIn":"100009148"},{"fee":500,"amountIn":"100050280"}],"block":98476846,"time":"2026-12-04T21:45:59.000Z","chain":137},{"from":"native","out":"bridged","amountOut":"60000000","fee":100,"amountIn":"60005487","tiers":[{"fee":100,"amountIn":"60005487"},{"fee":500,"amountIn":"60030031"}],"block":98476847,"time":"2026-12-04T21:46:01.000Z","chain":137},{"from":"native","out":"bridged","amountOut":"25000000","fee":100,"amountIn":"25002286","tiers":[{"fee":100,"amountIn":"25002286"},{"fee":500,"amountIn":"25012463"}],"block":98476847,"time":"2026-12-04T21:46:01.000Z","chain":137}],"slots":{"native":9,"bridged":0},"simulation":{"block":98476844,"fee":100,"from":"bridged","out":"native","amountOut":"100000000","amountIn":"100010877","router":"0x68b3465833fb72A70ecDF485E0e4C7bD8665Fc45","swapGas":211640,"before":{"native":"0","bridged":"126000000"},"after":{"bridged":"25989123","native":"100000000"}}},"card":{"name":"commontab.eth","signer":"0x85d03036A334cd479Afa1a595fFbC38eb19d00c1","assetDirectory":"https://eeeeye.github.io/commontab-demo/assetcheck/directory.json"}}</script>
-    <script type="module" src="./ui.mjs?v=511965266cf0"></script>
+    <script>
+      const sourceOnLoopback =
+        document.documentElement.dataset.tokenfitEntry === "source" &&
+        ["localhost", "127.0.0.1", "[::1]"].includes(location.hostname);
+      const entry = document.createElement("script");
+      if (location.protocol === "file:" || sourceOnLoopback) {
+        document.body.replaceChildren(
+          document.getElementById("local-entry").content.cloneNode(true),
+        );
+        entry.src = "./local-entry.js";
+      } else {
+        entry.type = "module";
+        entry.src = "./ui.mjs?v=423c6776fe9b";
+      }
+      document.body.append(entry);
+    </script>
   </body>
 </html>

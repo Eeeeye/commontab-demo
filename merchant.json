@@ -1,14 +1,31 @@
 {
   "name": "commontab.eth",
-  "displayName": "CommonTab Studio",
-  "role": "Merchant invoice agent",
+  "displayName": "TokenFit · CommonTab Studio",
+  "role": "Wallet asset compatibility agent and merchant invoice publisher",
   "signer": "0x85d03036A334cd479Afa1a595fFbC38eb19d00c1",
   "chainId": 11155111,
   "settlementContract": "0x466550178C853f07efDE588058f6bA7DE12c5bEc",
   "acceptedAsset": "0x1c7D4B196Cb0C7B01d743Fbc6116a902379C7238",
   "signatureScheme": "EIP-712",
-  "interactiveDemo": "https://eeeeye.github.io/commontab-demo/",
+  "interactiveDemo": "https://eeeeye.github.io/commontab-demo/assetcheck/",
   "authorizedInvoices": "https://eeeeye.github.io/commontab-demo/site.json",
+  "services": {
+    "tokenFit": {
+      "name": "TokenFit",
+      "entryPoint": "https://eeeeye.github.io/commontab-demo/assetcheck/",
+      "capabilities": [
+        "verify_destination_policy",
+        "check_notice_against_contract",
+        "rehearse_exact_output_swap"
+      ],
+      "network": "Polygon PoS",
+      "model": "google/flan-t5-small"
+    },
+    "invoices": {
+      "name": "CommonTab",
+      "entryPoint": "https://eeeeye.github.io/commontab-demo/"
+    }
+  },
   "assetDirectory": "https://eeeeye.github.io/commontab-demo/assetcheck/directory.json",
   "coordinator": {
     "model": "google/flan-t5-small",

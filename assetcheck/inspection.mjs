@@ -9,26 +9,65 @@ import {
   units,
   validDate,
   withQuote,
-} from "./core.mjs?v=511965266cf0";
+} from "./core.mjs?v=423c6776fe9b";
 import {
-  directoryURL,
+  identityName,
+  publisherName,
+  publicHTTPS,
+  bindDirectory,
   verifyDirectory,
   readIdentity,
   readMarket,
   readQuote,
   matchingQuote,
-} from "./network.mjs?v=511965266cf0";
+} from "./network.mjs?v=423c6776fe9b";
 
 export function verifyTokens(directory, identity) {
   verifyDirectory(directory, identity);
   if (
     directory.data.chain !== 137 ||
+    typeof directory.data.publisher !== "string" ||
+    !["published", "deposit", "withdraw"].every((key) =>
+      validDate(directory.data.kraken?.[key]),
+    ) ||
     Object.keys(assets).some(
       (key) => directory.data.tokens[key]?.address !== assets[key].address,
     )
   )
     throw Error("identity");
   return directory;
+}
+
+export function recordedPublisher({ dir, snap, card }) {
+  const identity = bindDirectory(
+    { ...snap.identity, name: identityName },
+    card,
+  );
+  return { identity, idMode: "recorded", trusted: verifyTokens(dir, identity) };
+}
+
+export async function discoverPublisher(
+  rawName,
+  fetchJSON,
+  resolve = readIdentity,
+) {
+  const name = publisherName(rawName);
+  let records;
+  try {
+    records = await resolve(name);
+  } catch (error) {
+    if (error.authoritative) throw error;
+    throw Error("rpc-unavailable", { cause: error });
+  }
+  if (records.name && records.name !== name) throw Error("identity");
+  const endpoint = publicHTTPS(records.endpoint);
+  const card = await fetchJSON(endpoint);
+  const identity = bindDirectory({ ...records, name }, card);
+  const trusted = verifyTokens(
+    await fetchJSON(identity.assetDirectory),
+    identity,
+  );
+  return { identity, idMode: "live", trusted };
 }
 
 export async function inspectDestinations(
@@ -38,41 +77,23 @@ export async function inspectDestinations(
   services = { readIdentity, readMarket, readQuote },
 ) {
   const { live, day, action, amount, bal, custom, expected } = input;
-  const { dir, snap } = release;
+  const { snap } = release;
   const markets = new Map();
   const quotes = new Map();
 
   async function identityAndRules() {
     if (live) {
-      let identity;
       try {
-        identity = await services.readIdentity();
+        return await discoverPublisher(
+          identityName,
+          fetchJSON,
+          services.readIdentity,
+        );
       } catch (error) {
-        if (error.authoritative) throw error;
-      }
-      if (identity) {
-        if (identity.endpoint !== snap.identity.endpoint)
-          throw Error("identity");
-        const card = await fetchJSON(identity.endpoint);
-        if (
-          card.name !== "commontab.eth" ||
-          card.assetDirectory !== directoryURL ||
-          card.signer?.toLowerCase() !== identity.signer.toLowerCase()
-        )
-          throw Error("identity");
-        const trusted = await fetchJSON(card.assetDirectory);
-        return {
-          identity,
-          idMode: "live",
-          trusted: verifyTokens(trusted, identity),
-        };
+        if (error.message !== "rpc-unavailable") throw error;
       }
     }
-    return {
-      identity: snap.identity,
-      idMode: "recorded",
-      trusted: verifyTokens(dir, snap.identity),
-    };
+    return recordedPublisher(release);
   }
 
   async function marketAt(address) {
@@ -196,7 +217,6 @@ export function evidenceReport(view, targetAmount, walletSource, rehearsal) {
       balancesTokens: view.bal,
     },
     directory: {
-      name: "commontab.eth",
       chain: "Sepolia",
       mode: view.idMode,
       ...view.identity,

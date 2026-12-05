@@ -1,4 +1,8 @@
-import { evidenceReport, inspectDestinations } from "./inspection.mjs?v=511965266cf0";
+import {
+  evidenceReport,
+  inspectDestinations,
+  recordedPublisher,
+} from "./inspection.mjs?v=423c6776fe9b";
 import {
   assets,
   urls,
@@ -12,16 +16,16 @@ import {
   passages,
   noticeClaim,
   savedExampleReading,
-} from "./core.mjs?v=511965266cf0";
+} from "./core.mjs?v=423c6776fe9b";
 import {
-  directoryURL,
-  verifyDirectory,
+  publicHTTPS,
   readMarket,
   readWalletBalances,
   normalizeWalletAddress,
-} from "./network.mjs?v=511965266cf0";
-import { simulateSwap } from "./rehearsal.mjs?v=511965266cf0";
-import { enableSheetDrag } from "./sheet.mjs?v=511965266cf0";
+} from "./network.mjs?v=423c6776fe9b";
+import { simulateSwap } from "./rehearsal.mjs?v=423c6776fe9b";
+import { enableSheetDrag } from "./sheet.mjs?v=423c6776fe9b";
+import { enablePublisherPanel } from "./publisher-panel.mjs?v=423c6776fe9b";
 const $ = (id) => document.getElementById(id);
 const params = new URLSearchParams(location.search);
 let zh = params.get("lang") === "zh";
@@ -61,6 +65,9 @@ function noticeFields() {
 async function json(url) {
   const r = await fetch(url, {
     cache: "no-cache",
+    credentials: "omit",
+    redirect: "error",
+    referrerPolicy: "no-referrer",
     signal: AbortSignal.timeout(7500),
   });
   if (!r.ok) throw Error("source");
@@ -81,20 +88,7 @@ const records = releaseEvidence
       json("../merchant.json"),
     ]);
 const evidence = records.then(([dir, snap, card]) => {
-  if (
-    card.assetDirectory !== directoryURL ||
-    card.name !== "commontab.eth" ||
-    card.signer?.toLowerCase() !== snap.identity.signer.toLowerCase()
-  )
-    throw Error("identity");
-  verifyDirectory(dir, snap.identity);
-  if (
-    dir.data.chain !== 137 ||
-    Object.keys(assets).some(
-      (k) => dir.data.tokens[k].address !== assets[k].address,
-    )
-  )
-    throw Error("identity");
+  recordedPublisher({ dir, snap, card });
   return { dir, snap, card };
 });
 evidence.catch(() => {});
@@ -348,7 +342,7 @@ function outcome(state) {
   refs.className = "links";
   refs.append(
     link(tr("Token contracts ↗", "代币合约 ↗"), urls.circle),
-    link(tr("Signed directory ↗", "签名目录 ↗"), directoryURL),
+    link(tr("Signed directory ↗", "签名目录 ↗"), identity.assetDirectory),
   );
   if (target === "kraken")
     refs.append(link(tr("Kraken notice ↗", "Kraken 公告 ↗"), urls.kraken));
@@ -999,21 +993,7 @@ function invalidateReader() {
   $("cancel-reader").hidden = true;
 }
 async function loadPublicNotice(raw) {
-  let url;
-  try {
-    url = new URL(raw);
-  } catch {
-    throw Error("url");
-  }
-  if (
-    url.protocol !== "https:" ||
-    url.username ||
-    url.password ||
-    url.port ||
-    !/^([a-z0-9-]+\.)+[a-z]{2,}$/i.test(url.hostname) ||
-    /\.(local|localhost|internal|test)$/i.test(url.hostname)
-  )
-    throw Error("url");
+  const url = publicHTTPS(raw);
   const res = await fetch(url, {
     credentials: "omit",
     referrerPolicy: "no-referrer",
@@ -1053,7 +1033,7 @@ async function inferNotice(notice, question, seq) {
   set("answer", tr("Loading the local model…", "正在加载本地模型…"));
   const worker =
     readerWorker ||
-    new Worker(new URL("./notice-worker.mjs?v=511965266cf0", import.meta.url), {
+    new Worker(new URL("./notice-worker.mjs?v=423c6776fe9b", import.meta.url), {
       type: "module",
     });
   readerWorker = worker;
@@ -1332,9 +1312,11 @@ for (const id of ["source", "question", "notice-text", "notice-url"]) {
   );
 }
 $("check").onclick = () => check();
+const renderPublisher = enablePublisherPanel(json, tr);
 $("lang").onclick = () => {
   zh = !zh;
   localize();
+  renderPublisher();
   if (lastNotice) renderNotice(lastNotice);
   showWallet();
   renderCards();

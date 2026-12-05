@@ -25,13 +25,15 @@ A Polygon wallet holds 126 USDC.e. Can its owner deposit 100 into Kraken or use 
 
 ## Verify the integrations
 
-- [ENSv2 record resolution](https://github.com/Eeeeye/commontab-demo/blob/61bfd61638684c81bde31fd1b341f293aafdc931/assetcheck/network.mjs#L106-L132) and [directory signature verification](https://github.com/Eeeeye/commontab-demo/blob/61bfd61638684c81bde31fd1b341f293aafdc931/assetcheck/network.mjs#L49-L62)
-- [Uniswap v3 exact-output quotes](https://github.com/Eeeeye/commontab-demo/blob/61bfd61638684c81bde31fd1b341f293aafdc931/assetcheck/network.mjs#L174-L211) and [SwapRouter02 rehearsal with balance checks](https://github.com/Eeeeye/commontab-demo/blob/61bfd61638684c81bde31fd1b341f293aafdc931/assetcheck/rehearsal.mjs#L49-L132)
+Open **Publisher** to resolve `commontab.eth` on Sepolia. The wallet reads the signer and service endpoint at the same block, follows the agent card to its directory, and verifies the name, document URL and signed contents. The signed interpretation of Kraken's cutoff belongs to CommonTab Studio. In the December 5 case, change the deposit cutoff from November 16 to December 6 in the test copy. The edit would make USDC.e appear eligible. The wallet rejects the signature before quoting a swap. Restore November 16 to verify the original again. Other Sepolia names can be inspected if they publish a compatible directory. [Try live publisher verification](https://eeeeye.github.io/commontab-demo/assetcheck/#publisher)
+
+- [ENSv2 record resolution](https://github.com/Eeeeye/commontab-demo/blob/main/assetcheck/network.mjs#L152-L193), [publisher discovery](https://github.com/Eeeeye/commontab-demo/blob/main/assetcheck/inspection.mjs#L49-L71) and [directory signature verification](https://github.com/Eeeeye/commontab-demo/blob/main/assetcheck/network.mjs#L79-L113)
+- [Uniswap v3 exact-output quotes](https://github.com/Eeeeye/commontab-demo/blob/main/assetcheck/network.mjs#L235-L273) and [SwapRouter02 rehearsal with balance checks](https://github.com/Eeeeye/commontab-demo/blob/main/assetcheck/rehearsal.mjs#L49-L132)
 - [Developer feedback](https://github.com/Eeeeye/commontab-demo/blob/main/FEEDBACK.md) and [compatibility tests](https://github.com/Eeeeye/commontab-demo/blob/main/test/assetcheck.test.mjs)
 
 The 2:27 walkthrough was recorded from the public app with a warmed, byte-verified copy of the published browser model. Notice inference, market reads and swap simulation ran during recording.
 
-The public repository contains the files served to judges. To run it locally, clone it, run `python3 -m http.server 8080` in its root, then open `http://localhost:8080/assetcheck/`. For the regression suite, run `pnpm install --ignore-scripts` followed by `pnpm test` in that root.
+On macOS, double-click **打开 TokenFit.command** in the project root to open the local demo. Keep its Terminal window open while using the app. The source checkout serves the built files in `.local/pages`, including the browser model. You can also run `python3 -m http.server 8080 --bind 127.0.0.1` from that directory or from the root of the published repository and open `http://127.0.0.1:8080/assetcheck/`. For the public regression suite, run `pnpm install --ignore-scripts` followed by `pnpm test` in the published repository.
 
 ## Build history and AI assistance
 
