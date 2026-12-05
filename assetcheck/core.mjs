@@ -224,3 +224,19 @@ function passesTargetBinding(notice, line, address) {
     /\b(vault|market|contract)\b/i.test(sentences[i - 1])
   );
 }
+
+export function savedExampleReading(capture, notice, question) {
+  if (capture?.model !== "flan-t5-small" || !Array.isArray(capture.readings))
+    return null;
+  const row = capture.readings.find(
+    (entry) => entry.notice === notice && entry.question === question,
+  );
+  if (
+    !row ||
+    !passages(notice).includes(row.line) ||
+    !["deposit", "withdraw"].includes(row.action) ||
+    groundedOperation(question, row.line, row.action) !== row.action
+  )
+    return null;
+  return { line: row.line, action: row.action };
+}

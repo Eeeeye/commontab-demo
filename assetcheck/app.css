@@ -1021,3 +1021,58 @@ dialog form > .darkbutton {
     transition: none !important;
   }
 }
+
+.film-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 13px;
+  font-weight: 650;
+  text-decoration: none;
+  white-space: nowrap;
+}
+.film-link:hover {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.film-link span:first-child {
+  font-size: 17px;
+}
+#film-dialog {
+  width: min(920px, calc(100% - 26px));
+}
+#film-dialog video {
+  display: block;
+  width: 100%;
+  aspect-ratio: 16/9;
+  background: #18392e;
+  margin-top: 14px;
+  border-radius: 7px;
+}
+.receipt table {
+  width: 100%;
+  border-collapse: collapse;
+  margin: 9px 0;
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+}
+.receipt :is(td, th) {
+  padding: 5px 4px;
+  border-bottom: 1px solid #c6d4c7;
+  text-align: right;
+}
+.receipt th:first-child {
+  text-align: left;
+}
+.receipt thead th {
+  font-size: 12px;
+  color: var(--soft);
+}
+.receipt table td {
+  font-family: var(--mono);
+}
+@media (max-width: 480px) {
+  .nav-end .network {
+    display: none;
+  }
+}

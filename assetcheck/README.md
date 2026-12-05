@@ -1,15 +1,15 @@
 # TokenFit
 
-[Open the judge demo](https://eeeeye.github.io/commontab-demo/assetcheck/) · [中文试玩](https://eeeeye.github.io/commontab-demo/assetcheck/?lang=zh)
+[Open the judge demo](https://eeeeye.github.io/commontab-demo/assetcheck/) · [中文试玩](https://eeeeye.github.io/commontab-demo/assetcheck/?lang=zh) · [Watch the 2:27 walkthrough](https://eeeeye.github.io/commontab-demo/assetcheck/showcase.mp4)
 
 A Polygon wallet holds 126 USDC.e. Can its owner deposit 100 into Kraken or use the Compound III USDC market? The destination, operation and contract determine the answer. The default wallet has editable practice balances. Edit wallet → Public address reads both ERC-20 balances at the same Polygon block. Only the public address goes to the public Polygon RPC.
 
 ## Try the same wallet twice
 
-1. Open the demo on the December 5, 2026 case. Kraken accepts native USDC for deposits on Polygon. Inspect the Uniswap quote and rehearse the conversion. The default replay contains an actual read-only EVM result with before-and-after balances.
+1. Open the demo on the December 5, 2026 case. Kraken accepts native USDC for deposits on Polygon. Inspect the Uniswap quote and rehearse the conversion. The default replay contains an actual read-only EVM result with before-and-after balances. Open the evidence panel to download a JSON report with the amount, decision, evidence modes and rehearsal block.
 2. Compare both destination cards for the same balances, then click Compound III to inspect its reasoning. Its baseToken() returns bridged USDC.e. No conversion is needed to match that asset. The check covers asset compatibility and the Comet supply pause flag. It does not promise that a deposit will succeed or assess investment suitability.
 3. Ask the notice reader “Can I still withdraw bridged USDC.e from Kraken on Polygon?” and apply the identified operation. November 16 and December 14 are distinct deadlines. Change the policy date to December 14 and check again.
-4. Enter a PolygonScan contract link or address to inspect another market. Unsupported calls, unknown assets, conflicting interfaces and missing evidence stop the plan. Paste an English notice or supply a public, browser-readable HTTPS URL to retrieve a passage. Try the explicitly fictional conflicting notice. It names a real Polygon market and claims to accept native USDC. The reader retrieves the claim, calls the market, and shows the disagreement. Use the corrected example to read the revised notice and query the contract again. A new read checks the claim again before preparing the practice wallet. Articles without a verifiable contract remain research leads.
+4. Enter a PolygonScan contract link or address to inspect another market. Unsupported calls, unknown assets, conflicting interfaces and missing evidence stop the plan. Paste an English notice or supply a public, browser-readable HTTPS URL to retrieve a passage. Try the explicitly fictional conflicting notice. It names a real Polygon market and claims to accept native USDC. The reader retrieves the claim, calls the market, and shows the disagreement. The home shortcut reuses a real [saved FLAN-T5 reading](./example-readings.json) only for the exact built-in text and question. Both the conflicting and corrected examples verify the contract live. Use “Run the model and verify” to rerun inference in the browser. Edited or pasted inputs always run the model. A new read checks the claim again before preparing the practice wallet. Articles without a verifiable contract remain research leads.
 
 ## Evidence and implementation
 
@@ -28,6 +28,8 @@ A Polygon wallet holds 126 USDC.e. Can its owner deposit 100 into Kraken or use 
 - [ENSv2 record resolution](https://github.com/Eeeeye/commontab-demo/blob/61bfd61638684c81bde31fd1b341f293aafdc931/assetcheck/network.mjs#L106-L132) and [directory signature verification](https://github.com/Eeeeye/commontab-demo/blob/61bfd61638684c81bde31fd1b341f293aafdc931/assetcheck/network.mjs#L49-L62)
 - [Uniswap v3 exact-output quotes](https://github.com/Eeeeye/commontab-demo/blob/61bfd61638684c81bde31fd1b341f293aafdc931/assetcheck/network.mjs#L174-L211) and [SwapRouter02 rehearsal with balance checks](https://github.com/Eeeeye/commontab-demo/blob/61bfd61638684c81bde31fd1b341f293aafdc931/assetcheck/rehearsal.mjs#L49-L132)
 - [Developer feedback](https://github.com/Eeeeye/commontab-demo/blob/main/FEEDBACK.md) and [compatibility tests](https://github.com/Eeeeye/commontab-demo/blob/main/test/assetcheck.test.mjs)
+
+The 2:27 walkthrough was recorded from the public app with a warmed, byte-verified copy of the published browser model. Notice inference, market reads and swap simulation ran during recording.
 
 The public repository contains the files served to judges. To run it locally, clone it, run `python3 -m http.server 8080` in its root, then open `http://localhost:8080/assetcheck/`. For the regression suite, run `pnpm install --ignore-scripts` followed by `pnpm test` in that root.
 

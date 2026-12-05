@@ -1,6 +1,6 @@
 // FLAN-T5 selects the operation and retrieves evidence. Model output is never
 // treated as an asset address, a date, an approval or a swap parameter.
-import { groundedOperation, passages, shortlist } from "./core.mjs";
+import { groundedOperation, passages, shortlist } from "./core.mjs?v=fe943654601c";
 let engine;
 async function load() {
   const { AutoTokenizer, AutoModelForSeq2SeqLM, Tensor, env } = await import(

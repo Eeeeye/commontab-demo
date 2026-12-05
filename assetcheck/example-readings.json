@@ -1,0 +1,19 @@
+{
+  "model": "flan-t5-small",
+  "encoderGitBlob": "5955953089f5c35728df7c2eebe031b6dbe809c5",
+  "decoderGitBlob": "c2429a88f42ee7d4916b3eeb70f0597739b50053",
+  "readings": [
+    {
+      "question": "Which USDC does this Polygon market accept for deposits?",
+      "notice": "The Polygon market at 0xF25212E676D1F7F89Cd72fFEe66158f541246445 accepts deposits in native USDC only. Please keep the receipt for your records.",
+      "action": "deposit",
+      "line": "The Polygon market at 0xF25212E676D1F7F89Cd72fFEe66158f541246445 accepts deposits in native USDC only."
+    },
+    {
+      "question": "Which USDC does this Polygon market accept for deposits?",
+      "notice": "The Polygon market at 0xF25212E676D1F7F89Cd72fFEe66158f541246445 accepts deposits in bridged USDC.e only. Please keep the receipt for your records.",
+      "action": "deposit",
+      "line": "The Polygon market at 0xF25212E676D1F7F89Cd72fFEe66158f541246445 accepts deposits in bridged USDC.e only."
+    }
+  ]
+}

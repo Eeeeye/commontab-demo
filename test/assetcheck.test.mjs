@@ -4,6 +4,7 @@ import fs from "node:fs";
 import { Wallet } from "ethers";
 import {
   groundedOperation,
+  savedExampleReading,
   noticeClaim,
   assets,
   units,
@@ -340,4 +341,35 @@ test("exported evidence distinguishes a recorded quote from an EVM rehearsal and
     evidenceReport(kraken, "100", { mode: "practice" }),
   );
   assert.equal(before.rehearsal, undefined);
+});
+
+test("saved model readings match only the exact example and question and cannot supply ungrounded evidence", () => {
+  const recorded = read("example-readings.json");
+  for (const row of recorded.readings) {
+    assert.deepEqual(savedExampleReading(recorded, row.notice, row.question), {
+      line: row.line,
+      action: "deposit",
+    });
+    assert.equal(
+      savedExampleReading(recorded, row.notice + " Changed.", row.question),
+      null,
+    );
+    assert.equal(
+      savedExampleReading(recorded, row.notice, row.question + " Why?"),
+      null,
+    );
+    for (const change of [
+      { action: "withdraw" },
+      { line: "Unrelated quote" },
+    ]) {
+      assert.equal(
+        savedExampleReading(
+          { ...recorded, readings: [{ ...row, ...change }] },
+          row.notice,
+          row.question,
+        ),
+        null,
+      );
+    }
+  }
 });

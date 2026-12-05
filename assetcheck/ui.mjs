@@ -1,4 +1,4 @@
-import { evidenceReport, inspectDestinations } from "./inspection.mjs";
+import { evidenceReport, inspectDestinations } from "./inspection.mjs?v=fe943654601c";
 import {
   assets,
   urls,
@@ -11,15 +11,16 @@ import {
   marketAddress,
   passages,
   noticeClaim,
-} from "./core.mjs";
+  savedExampleReading,
+} from "./core.mjs?v=fe943654601c";
 import {
   directoryURL,
   verifyDirectory,
   readMarket,
   readWalletBalances,
   normalizeWalletAddress,
-} from "./network.mjs";
-import { simulateSwap } from "./rehearsal.mjs";
+} from "./network.mjs?v=fe943654601c";
+import { simulateSwap } from "./rehearsal.mjs?v=fe943654601c";
 const $ = (id) => document.getElementById(id);
 const params = new URLSearchParams(location.search);
 let zh = params.get("lang") === "zh";
@@ -327,7 +328,7 @@ function outcome(state) {
   if (!live && r.status === "convert")
     trace(
       tr(
-        "Use “Check compatibility” for a fresh onchain quote. Gas is separate.",
+        "Use “Refresh live” for a fresh onchain quote. Gas is separate.",
         "点击“实时核对”可读取最新链上报价，Gas 另计。",
       ),
     );
@@ -380,7 +381,7 @@ function outcome(state) {
       importedWallet
         ? { mode: "public-address", block: importedWallet.block }
         : { mode: "practice" },
-      receipts.get(state)?.data,
+      receipts.get(state),
     );
     const url = URL.createObjectURL(
       new Blob([json], { type: "application/json" }),
@@ -396,7 +397,7 @@ function outcome(state) {
   $("practice").disabled = false;
   const previous = receipts.get(state);
   if (previous) {
-    $("receipt").append(previous.element.cloneNode(true));
+    $("receipt").append(renderReceipt(state, previous));
     $("practice").hidden = true;
   }
 }
@@ -493,6 +494,11 @@ $("practice-wallet").onsubmit = (event) => {
   showWallet();
   check();
 };
+$("wallet-address").addEventListener("input", () => {
+  walletRequest++;
+  $("import-wallet").disabled = false;
+  set("wallet-message", "");
+});
 $("address-wallet").onsubmit = async (event) => {
   event.preventDefault();
   const seq = ++walletRequest;
@@ -693,6 +699,70 @@ function chooseDestination(key) {
     check(key === "contract" && !!$("contract").value);
 }
 
+function renderReceipt(view, report) {
+  const proven = report.mode !== "estimate";
+  const simulated =
+    report.mode === "live"
+      ? tr("Router simulation verified", "路由合约模拟已核实")
+      : proven
+        ? tr("Recorded router simulation", "已记录的路由合约模拟")
+        : tr("Balance estimate only", "仅余额估算");
+  const box = node("div", "");
+  box.className = "receipt";
+  box.dataset.proof = report.mode;
+  box.append(node("b", simulated));
+  const table = document.createElement("table");
+  const header = table.createTHead().insertRow();
+  for (const label of [
+    tr("Asset", "代币"),
+    tr("Before", "演练前"),
+    tr("After", "演练后"),
+  ]) {
+    const th = node("th", label);
+    th.scope = "col";
+    header.append(th);
+  }
+  const body = table.createTBody();
+  for (const key of ["native", "bridged"]) {
+    const row = body.insertRow();
+    const symbol = node("th", assets[key].symbol);
+    symbol.scope = "row";
+    row.append(symbol);
+    row.insertCell().textContent = proven
+      ? quantity(report.before[key])
+      : view.bal[key];
+    row.insertCell().textContent = proven
+      ? quantity(report.after[key])
+      : report.afterTokens[key];
+  }
+  box.append(table);
+  const note = node(
+    "p",
+    proven
+      ? tr(
+          "Exact output and both balances checked at ",
+          "已核对到账数量与两种余额，区块 ",
+        )
+      : tr(
+          "The RPC did not verify execution for these inputs.",
+          "节点未能验证这组输入的执行结果。",
+        ),
+  );
+  if (proven)
+    note.append(link("#" + report.block, blockLink(137, report.block)));
+  box.append(
+    note,
+    node(
+      "p",
+      tr(
+        "Read-only rehearsal. Balances are simulated.",
+        "这是只读演练，余额变动仅发生在模拟中。",
+      ),
+    ),
+  );
+  return box;
+}
+
 $("practice").onclick = async () => {
   if (!last || last.result.status !== "convert") return;
   const view = last,
@@ -741,86 +811,169 @@ $("practice").onclick = async () => {
     }
   } finally {
     if (seq === generation) {
-      const box = node("div", "");
-      box.className = "receipt";
-      box.dataset.proof = mode || "estimate";
-      const tag =
-        mode === "live"
-          ? tr("Router simulation verified", "路由合约模拟已核实")
-          : mode === "saved"
-            ? tr("Recorded router simulation", "已记录的路由合约模拟")
-            : tr("Balance estimate only", "仅余额估算");
-      box.append(
-        node("b", tag),
-        node(
-          "p",
-          proof
-            ? quantity(proof.after.native) +
-                " USDC  ·  " +
-                quantity(proof.after.bridged) +
-                " USDC.e"
-            : after.native + " USDC  ·  " + after.bridged + " USDC.e",
-        ),
-      );
-      if (proof)
-        box.append(
-          node(
-            "p",
-            tr(
-              "Exact output and both wallet balances verified at block ",
-              "已核对精确到账数量和两种代币余额，所用区块 ",
-            ),
-          ),
-          link("#" + proof.block, blockLink(137, proof.block)),
-        );
-      else
-        box.append(
-          node(
-            "p",
-            tr(
-              "The RPC did not verify execution for these inputs.",
-              "节点未能验证这组输入的兑换执行结果。",
-            ),
-          ),
-        );
-      box.append(
-        node(
-          "p",
-          tr(
-            "Read-only rehearsal. Balances are simulated.",
-            "这是只读演练，余额变动仅发生在模拟中。",
-          ),
-        ),
-      );
       const data = proof
         ? { mode, ...proof }
         : { mode: "estimate", afterTokens: after };
-      receipts.set(view, { data, element: box });
-      $("receipt").replaceChildren(box);
+      receipts.set(view, data);
+      $("receipt").replaceChildren(renderReceipt(view, data));
       $("practice").hidden = true;
     }
     if (seq === generation) $("practice").disabled = false;
   }
 };
+let lastNotice = null;
+function renderNotice({
+  readingMode,
+  source,
+  notice,
+  supported,
+  action,
+  line,
+  external,
+  actual,
+}) {
+  $("apply").hidden = true;
+  $("correct").hidden = true;
+  foundOp = null;
+  foundContract = null;
+  delete $("answer").dataset.crosscheck;
+  const names = {
+    deposit: tr("deposit", "充值"),
+    withdraw: tr("withdrawal", "提现"),
+    unknown: tr("unclear", "待澄清"),
+  };
+  const para = node(
+    "p",
+    readingMode === "recorded"
+      ? tr(
+          "Saved FLAN-T5 reading of this exact example",
+          "此固定示例已保存的 FLAN-T5 阅读结果",
+        )
+      : tr(
+          "Passage selected by FLAN-T5 in this browser",
+          "本次由浏览器内的 FLAN-T5 选出的段落",
+        ),
+  );
+  para.append(node("br", ""), node("strong", line));
+  $("answer").replaceChildren(para);
+  $("answer").append(
+    node(
+      "p",
+      tr(
+        "Operation supported by the passage: ",
+        "结合问题和段落核实的操作为 ",
+      ) +
+        names[action] +
+        ".",
+    ),
+  );
+  if (external) {
+    const readingNote = node(
+      "p",
+      tr(
+        "Checking the claim against the market contract…",
+        "正在用市场合约交叉核对公告…",
+      ),
+    );
+    $("answer").append(readingNote);
+    if (!actual) {
+      $("answer").dataset.crosscheck = "unavailable";
+      readingNote.textContent = tr(
+        "Hold. The contract could not confirm this claim.",
+        "暂停。未能从合约核实这项说法。",
+      );
+    } else {
+      const key = assetKey(actual.asset),
+        sym = key ? assets[key].symbol : actual.asset;
+      const matches = key === external.version && actual.paused !== true;
+      readingNote.textContent = matches
+        ? tr(
+            "The contract agrees. Its underlying asset is " + sym + ".",
+            "和合约一致，底层资产为 " + sym + "。",
+          )
+        : tr(
+            "Hold. The notice says " +
+              assets[external.version].symbol +
+              ". The contract reports " +
+              sym +
+              (actual.paused ? " and supply is paused" : "") +
+              ".",
+            "暂停。公告称可存 " +
+              assets[external.version].symbol +
+              "，合约实际返回 " +
+              sym +
+              (actual.paused ? "，且市场已暂停存入" : "") +
+              "。",
+          );
+      readingNote.append(
+        " ",
+        link(
+          actual.method + " · #" + actual.block,
+          blockLink(137, actual.block),
+        ),
+      );
+      const proof = node("div", "");
+      proof.className = "proof-grid";
+      for (const [label, value] of [
+        [tr("Notice claims", "公告声称"), assets[external.version].symbol],
+        [tr("Contract returns", "合约返回"), sym],
+      ]) {
+        const item = node("div", "");
+        item.append(node("span", label), node("b", value));
+        proof.append(item);
+      }
+      readingNote.before(proof);
+      $("correct").hidden =
+        matches || source !== "example" || notice !== exampleNotice;
+      $("answer").dataset.crosscheck = matches ? "match" : "hold";
+      if (matches) {
+        foundOp = "contract";
+        foundContract = external;
+        $("apply").hidden = false;
+      }
+    }
+  } else if (supported) {
+    foundOp = action;
+    $("apply").hidden = false;
+  } else
+    $("answer").append(
+      node(
+        "p",
+        source === "official"
+          ? tr(
+              "Confirm the operation in the form above. This passage is insufficient to apply it automatically.",
+              "这段话不足以确定你的目标，请在上方手动选择操作。",
+            )
+          : tr(
+              "This third-party text is a lead. Verify the destination contract or an official policy before preparing funds.",
+              "这是外部资料的线索。请核实目标合约或官方规则后再备款。",
+            ),
+      ),
+    );
+  $("answer").dataset.state = "done";
+  $("answer").dataset.action = action;
+  $("answer").dataset.reading = readingMode;
+}
 function invalidateReader() {
+  lastNotice = null;
   reading++;
   foundOp = null;
   foundContract = null;
   delete $("answer").dataset.crosscheck;
   delete $("answer").dataset.state;
   delete $("answer").dataset.action;
+  delete $("answer").dataset.reading;
   if (cancelRead) {
     cancelRead();
     cancelRead = null;
+    readerWorker?.terminate();
+    readerWorker = null;
   }
   $("apply").hidden = true;
   $("correct").hidden = true;
   set("answer", "");
   $("read").disabled = false;
-  if (readerWorker) {
-    readerWorker.terminate();
-    readerWorker = null;
-  }
+  $("cancel-reader").hidden = true;
 }
 async function loadPublicNotice(raw) {
   let url;
@@ -873,12 +1026,72 @@ async function loadPublicNotice(raw) {
       .replace(/&amp;/gi, "&");
   return body.slice(0, 12000);
 }
-$("read").onclick = async () => {
+async function inferNotice(notice, question, seq) {
+  set("answer", tr("Loading the local model…", "正在加载本地模型…"));
+  const worker =
+    readerWorker ||
+    new Worker(new URL("./notice-worker.mjs?v=fe943654601c", import.meta.url), {
+      type: "module",
+    });
+  readerWorker = worker;
+  return new Promise((resolve, reject) => {
+    let timer;
+    const fail = () => {
+      clearTimeout(timer);
+      worker.terminate();
+      if (readerWorker === worker) readerWorker = null;
+      reject(Error("model"));
+    };
+    // Leave time for an active first download; detect a stalled network or inference.
+    const renew = () => {
+      clearTimeout(timer);
+      timer = setTimeout(fail, 120000);
+    };
+    renew();
+    cancelRead = () => {
+      clearTimeout(timer);
+      reject(Error("cancelled"));
+    };
+    worker.onerror = fail;
+    worker.onmessage = ({ data }) => {
+      renew();
+      if (seq !== reading) {
+        clearTimeout(timer);
+        worker.terminate();
+        return;
+      }
+      if (data.error) {
+        fail();
+      } else if (data.result) {
+        clearTimeout(timer);
+        cancelRead = null;
+        worker.onmessage = null;
+        worker.onerror = null;
+        resolve(data.result);
+      } else if (data.reading)
+        set(
+          "answer",
+          tr(
+            "Model is reading the question and the notice…",
+            "模型正在比对问题和公告段落…",
+          ),
+        );
+      else if (typeof data.mb === "number")
+        set(
+          "answer",
+          tr("Loading local model · ", "正在加载本地模型 · ") + data.mb + " MB",
+        );
+    };
+    worker.postMessage({ notice, question });
+  });
+}
+async function readNotice(allowSaved = false) {
   invalidateReader();
   const seq = reading,
     source = $("source").value,
     question = $("question").value.trim();
   $("read").disabled = true;
+  $("cancel-reader").hidden = false;
   try {
     const { dir } = await evidence;
     const notice =
@@ -889,54 +1102,22 @@ $("read").onclick = async () => {
           : await loadPublicNotice($("notice-url").value);
     if (seq !== reading) return;
     if (question.length < 5 || !passages(notice).length) throw Error("empty");
-    set("answer", tr("Loading the local model…", "正在加载本地模型…"));
-    const worker = new Worker(new URL("./notice-worker.mjs", import.meta.url), {
-      type: "module",
-    });
-    readerWorker = worker;
-    const output = await new Promise((resolve, reject) => {
-      const timer = setTimeout(() => {
-        worker.terminate();
-        reject(Error("model"));
-      }, 180000);
-      cancelRead = () => {
-        clearTimeout(timer);
-        reject(Error("cancelled"));
-      };
-      worker.onerror = () => {
-        clearTimeout(timer);
-        reject(Error("model"));
-      };
-      worker.onmessage = ({ data }) => {
-        if (seq !== reading) {
-          clearTimeout(timer);
-          worker.terminate();
-          return;
-        }
-        if (data.error) {
-          clearTimeout(timer);
-          reject(Error("model"));
-        } else if (data.result) {
-          clearTimeout(timer);
-          resolve(data.result);
-        } else if (data.reading)
-          set(
-            "answer",
-            tr(
-              "Model is reading the question and the notice…",
-              "模型正在比对问题和公告段落…",
-            ),
-          );
-        else if (typeof data.mb === "number")
-          set(
-            "answer",
-            tr("Loading local model · ", "正在加载本地模型 · ") +
-              data.mb +
-              " MB",
-          );
-      };
-      worker.postMessage({ notice, question });
-    });
+    let output,
+      readingMode = "live";
+    if (allowSaved && source === "example") {
+      try {
+        output = savedExampleReading(
+          await json("./example-readings.json"),
+          notice,
+          question,
+        );
+      } catch {
+        /* Run local inference if the capture is unavailable. */
+      }
+      if (seq !== reading) return;
+      if (output) readingMode = "recorded";
+    }
+    if (!output) output = await inferNotice(notice, question, seq);
     if (seq !== reading) return;
     if (!passages(notice).includes(output.line)) throw Error("empty");
     const action = output.action;
@@ -965,123 +1146,37 @@ $("read").onclick = async () => {
       verb &&
       verb.test(output.line) &&
       (!/bridg|USDC\.e/i.test(question) || /bridg|USDC\.e/i.test(output.line));
-    const names = {
-      deposit: tr("deposit", "充值"),
-      withdraw: tr("withdrawal", "提现"),
-      unknown: tr("unclear", "待澄清"),
-    };
-    const para = node(
-      "p",
-      tr("Passage selected by FLAN-T5", "FLAN-T5 选出的段落"),
-    );
-    para.append(node("br", ""), node("strong", output.line));
-    $("answer").replaceChildren(para);
-    $("answer").append(
-      node(
-        "p",
-        tr(
-          "Operation supported by the passage: ",
-          "结合问题和段落核实的操作为 ",
-        ) +
-          names[action] +
-          ".",
-      ),
-    );
     const external =
       source === "official" || action !== "deposit"
         ? null
         : noticeClaim(notice, output.line);
+    let actual;
     if (external) {
-      const readingNote = node(
-        "p",
+      set(
+        "answer",
         tr(
-          "Checking the claim against the market contract…",
-          "正在用市场合约交叉核对公告…",
+          "Reading the market contract to verify the notice…",
+          "正在读取市场合约，核实公告说法…",
         ),
       );
-      $("answer").append(readingNote);
-      let actual;
       try {
         actual = await readMarket(external.address);
       } catch {
-        /* The notice alone cannot authorize a plan. */
+        /* A claim needs independent evidence. */
       }
-      if (seq !== reading) return;
-      if (!actual) {
-        readingNote.textContent = tr(
-          "Hold. The contract could not confirm this claim.",
-          "暂停。未能从合约核实这项说法。",
-        );
-      } else {
-        const key = assetKey(actual.asset),
-          sym = key ? assets[key].symbol : actual.asset;
-        const matches = key === external.version && actual.paused !== true;
-        readingNote.textContent = matches
-          ? tr(
-              "The contract agrees. Its underlying asset is " + sym + ".",
-              "和合约一致，底层资产为 " + sym + "。",
-            )
-          : tr(
-              "Hold. The notice says " +
-                assets[external.version].symbol +
-                ". The contract reports " +
-                sym +
-                (actual.paused ? " and supply is paused" : "") +
-                ".",
-              "暂停。公告称可存 " +
-                assets[external.version].symbol +
-                "，合约实际返回 " +
-                sym +
-                (actual.paused ? "，且市场已暂停存入" : "") +
-                "。",
-            );
-        readingNote.append(
-          " ",
-          link(
-            actual.method + " · #" + actual.block,
-            blockLink(137, actual.block),
-          ),
-        );
-        const proof = node("div", "");
-        proof.className = "proof-grid";
-        for (const [label, value] of [
-          [tr("Notice claims", "公告声称"), assets[external.version].symbol],
-          [tr("Contract returns", "合约返回"), sym],
-        ]) {
-          const item = node("div", "");
-          item.append(node("span", label), node("b", value));
-          proof.append(item);
-        }
-        readingNote.before(proof);
-        $("correct").hidden =
-          matches || source !== "example" || notice !== exampleNotice;
-        $("answer").dataset.crosscheck = matches ? "match" : "hold";
-        if (matches) {
-          foundOp = "contract";
-          foundContract = external;
-          $("apply").hidden = false;
-        }
-      }
-    } else if (supported) {
-      foundOp = action;
-      $("apply").hidden = false;
-    } else
-      $("answer").append(
-        node(
-          "p",
-          source === "official"
-            ? tr(
-                "Confirm the operation in the form above. This passage is insufficient to apply it automatically.",
-                "这段话不足以确定你的目标，请在上方手动选择操作。",
-              )
-            : tr(
-                "This third-party text is a lead. Verify the destination contract or an official policy before preparing funds.",
-                "这是外部资料的线索。请核实目标合约或官方规则后再备款。",
-              ),
-        ),
-      );
-    $("answer").dataset.state = "done";
-    $("answer").dataset.action = action;
+    }
+    if (seq !== reading) return;
+    lastNotice = {
+      readingMode,
+      source,
+      notice,
+      supported,
+      action,
+      line: output.line,
+      external,
+      actual,
+    };
+    renderNotice(lastNotice);
   } catch (e) {
     if (seq !== reading) return;
     const msg =
@@ -1104,11 +1199,16 @@ $("read").onclick = async () => {
   } finally {
     if (seq === reading) {
       $("read").disabled = false;
-      readerWorker?.terminate();
-      readerWorker = null;
+      $("cancel-reader").hidden = true;
       cancelRead = null;
     }
   }
+}
+$("read").onclick = () => readNotice();
+
+$("cancel-reader").onclick = () => {
+  invalidateReader();
+  set("answer", tr("Reading cancelled.", "已取消阅读。"));
 };
 $("apply").onclick = () => {
   if (!foundOp) return;
@@ -1163,7 +1263,7 @@ function loadExample(run) {
   $("source").value = "example";
   $("source").dispatchEvent(new Event("change"));
   $("reader").scrollIntoView({ block: "start" });
-  if (run) $("read").click();
+  if (run) readNotice(true);
   else $("read").focus({ preventScroll: true });
 }
 $("challenge").onclick = () => loadExample(true);
@@ -1178,7 +1278,7 @@ $("correct").onclick = () => {
     "native USDC only",
     "bridged USDC.e only",
   );
-  $("read").click();
+  readNotice(lastNotice?.readingMode === "recorded");
 };
 for (const id of ["source", "question", "notice-text", "notice-url"]) {
   $(id).addEventListener(
@@ -1197,6 +1297,7 @@ for (const id of ["source", "question", "notice-text", "notice-url"]) {
       delete $("answer").dataset.crosscheck;
       delete $("answer").dataset.state;
       delete $("answer").dataset.action;
+      delete $("answer").dataset.reading;
       noticeFields();
     },
   );
@@ -1205,7 +1306,7 @@ $("check").onclick = () => check();
 $("lang").onclick = () => {
   zh = !zh;
   localize();
-  invalidateReader();
+  if (lastNotice) renderNotice(lastNotice);
   showWallet();
   renderCards();
   if (views) showSelection();
@@ -1213,4 +1314,18 @@ $("lang").onclick = () => {
   url.searchParams.set("lang", zh ? "zh" : "en");
   history.replaceState(null, "", url);
 };
+$("open-film").onclick = (event) => {
+  if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+  event.preventDefault();
+  $("film-dialog").showModal();
+  const player = $("film");
+  player.src = event.currentTarget.href;
+  player.play().catch(() => {});
+};
+$("film-dialog").addEventListener("close", () => {
+  const player = $("film");
+  player.pause();
+  player.removeAttribute("src");
+  player.load();
+});
 start();
