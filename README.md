@@ -1,6 +1,6 @@
 # TokenFit
 
-[Open the judge demo](https://eeeeye.github.io/commontab-demo/assetcheck/) · [中文试玩](https://eeeeye.github.io/commontab-demo/assetcheck/?lang=zh) · [Watch the 2:27 walkthrough](https://eeeeye.github.io/commontab-demo/assetcheck/showcase.mp4)
+[Open the judge demo](https://eeeeye.github.io/commontab-demo/assetcheck/) · [中文试玩](https://eeeeye.github.io/commontab-demo/assetcheck/?lang=zh) · [Watch the 2:52 walkthrough](https://eeeeye.github.io/commontab-demo/assetcheck/showcase.mp4)
 
 A Polygon wallet holds 126 USDC.e. Can its owner deposit 100 into Kraken or use the Compound III USDC market? The destination, operation and contract determine the answer. The default wallet has editable practice balances. Edit wallet → Public address reads both ERC-20 balances at the same Polygon block. Only the public address goes to the public Polygon RPC.
 
@@ -31,7 +31,7 @@ Open **Publisher** to resolve `commontab.eth` on Sepolia. The wallet reads the s
 - [Uniswap v3 exact-output quotes](https://github.com/Eeeeye/commontab-demo/blob/main/assetcheck/network.mjs#L235-L273) and [SwapRouter02 rehearsal with balance checks](https://github.com/Eeeeye/commontab-demo/blob/main/assetcheck/rehearsal.mjs#L49-L132)
 - [Developer feedback](https://github.com/Eeeeye/commontab-demo/blob/main/FEEDBACK.md) and [compatibility tests](https://github.com/Eeeeye/commontab-demo/blob/main/test/assetcheck.test.mjs)
 
-The 2:27 walkthrough was recorded from the public app with a warmed, byte-verified copy of the published browser model. Notice inference, market reads and swap simulation ran during recording.
+The 2:52 walkthrough was recorded from the public app with a warmed, byte-verified copy of the published browser model. Notice inference, market reads and swap simulation ran during recording. At 1:30 the wallet resolves the publisher on Sepolia. Editing the deposit cutoff breaks the signature. Restoring the signed date verifies again.
 
 On macOS, double-click **打开 TokenFit.command** in the project root to open the local demo. Keep its Terminal window open while using the app. The source checkout serves the built files in `.local/pages`, including the browser model. You can also run `python3 -m http.server 8080 --bind 127.0.0.1` from that directory or from the root of the published repository and open `http://127.0.0.1:8080/assetcheck/`. For the public regression suite, run `pnpm install --ignore-scripts` followed by `pnpm test` in the published repository.
 
