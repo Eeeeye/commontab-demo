@@ -1,4 +1,4 @@
-import { evidenceReport, inspectDestinations } from "./inspection.mjs?v=7c53cda6cccb";
+import { evidenceReport, inspectDestinations } from "./inspection.mjs?v=511965266cf0";
 import {
   assets,
   urls,
@@ -12,15 +12,16 @@ import {
   passages,
   noticeClaim,
   savedExampleReading,
-} from "./core.mjs?v=7c53cda6cccb";
+} from "./core.mjs?v=511965266cf0";
 import {
   directoryURL,
   verifyDirectory,
   readMarket,
   readWalletBalances,
   normalizeWalletAddress,
-} from "./network.mjs?v=7c53cda6cccb";
-import { simulateSwap } from "./rehearsal.mjs?v=7c53cda6cccb";
+} from "./network.mjs?v=511965266cf0";
+import { simulateSwap } from "./rehearsal.mjs?v=511965266cf0";
+import { enableSheetDrag } from "./sheet.mjs?v=511965266cf0";
 const $ = (id) => document.getElementById(id);
 const params = new URLSearchParams(location.search);
 let zh = params.get("lang") === "zh";
@@ -478,6 +479,10 @@ $("wallet-edit").onclick = () => {
 };
 $("tab-practice").onclick = () => walletTab(false);
 $("tab-address").onclick = () => walletTab(true);
+enableSheetDrag(
+  $("wallet-dialog"),
+  $("wallet-dialog").querySelector(".sheet-grip"),
+);
 $("wallet-dialog").addEventListener("close", () => {
   walletRequest++;
 });
@@ -689,6 +694,7 @@ async function check(live = true, expected = expectedContract) {
   } catch (error) {
     if (seq !== generation) return;
     for (const key of ["kraken", "compound"]) {
+      $("route-" + key).dataset.kind = "review";
       set("decision-" + key, tr("Unverified", "未核实"));
       set("reason-" + key, tr("Source verification stopped", "来源核验已停止"));
     }
@@ -864,31 +870,27 @@ function renderNotice({
           "本次由浏览器内的 FLAN-T5 选出的段落",
         ),
   );
+  para.className = "passage";
   para.append(node("br", ""), node("strong", line));
   $("answer").replaceChildren(para);
-  $("answer").append(
-    node(
-      "p",
-      tr(
-        "This passage concerns " + names[action] + ".",
-        "原文涉及的操作为" + names[action] + "。",
-      ),
-    ),
-  );
-  if (external) {
-    const readingNote = node(
-      "p",
-      tr(
-        "Checking the claim against the market contract…",
-        "正在用市场合约交叉核对公告…",
+  if (!external)
+    $("answer").append(
+      node(
+        "p",
+        tr(
+          "This passage concerns " + names[action] + ".",
+          "原文涉及的操作为" + names[action] + "。",
+        ),
       ),
     );
-    $("answer").append(readingNote);
+  if (external) {
+    const readingNote = node("p", "");
+    let proof;
     if (!actual) {
       $("answer").dataset.crosscheck = "unavailable";
       readingNote.textContent = tr(
-        "Hold. The contract could not confirm this claim.",
-        "暂停。未能从合约核实这项说法。",
+        "The contract did not confirm the asset. Run the check again to verify it.",
+        "暂时无法从合约确认资产。可以再次核验。",
       );
     } else {
       const key = assetKey(actual.asset),
@@ -896,23 +898,18 @@ function renderNotice({
       const matches = key === external.version && actual.paused !== true;
       readingNote.textContent = matches
         ? tr(
-            "The contract agrees. Its underlying asset is " + sym + ".",
-            "和合约一致，底层资产为 " + sym + "。",
+            "Use the verified asset to check your wallet balance.",
+            "可以用合约确认的资产检查你的钱包余额。",
           )
-        : tr(
-            "Hold. The notice says " +
-              assets[external.version].symbol +
-              ". The contract reports " +
-              sym +
-              (actual.paused ? " and supply is paused" : "") +
-              ".",
-            "暂停。公告称可存 " +
-              assets[external.version].symbol +
-              "，合约实际返回 " +
-              sym +
-              (actual.paused ? "，且市场已暂停存入" : "") +
-              "。",
-          );
+        : actual.paused
+          ? tr(
+              "Check again when deposits reopen.",
+              "市场恢复存入后，请重新核验。",
+            )
+          : tr(
+              "Verify the intended market before preparing this deposit.",
+              "请先核对目的地，再准备用于存入的代币。",
+            );
       readingNote.append(
         " ",
         link(
@@ -920,7 +917,7 @@ function renderNotice({
           blockLink(137, actual.block),
         ),
       );
-      const proof = node("div", "");
+      proof = node("div", "");
       proof.className = "proof-grid";
       for (const [label, value] of [
         [tr("Notice claims", "公告声称"), assets[external.version].symbol],
@@ -930,7 +927,6 @@ function renderNotice({
         item.append(node("span", label), node("b", value));
         proof.append(item);
       }
-      readingNote.before(proof);
       $("correct").hidden =
         matches || source !== "example" || notice !== exampleNotice;
       $("answer").dataset.crosscheck = matches ? "match" : "hold";
@@ -940,6 +936,25 @@ function renderNotice({
         $("apply").hidden = false;
       }
     }
+    const state = $("answer").dataset.crosscheck;
+    const verdicts = {
+      unavailable: ["?", tr("Waiting for contract evidence", "等待合约证据")],
+      hold: [
+        "!",
+        actual?.paused
+          ? tr("Market deposits paused", "市场已暂停存入")
+          : tr("Hold this deposit", "暂停这笔存入"),
+      ],
+      match: ["✓", tr("Asset confirmed", "资产已核实")],
+    };
+    const [symbol, title] = verdicts[state];
+    const heading = node("h3", "");
+    heading.className = "notice-verdict";
+    const glyph = node("span", symbol);
+    glyph.className = "state-symbol";
+    glyph.setAttribute("aria-hidden", "true");
+    heading.append(glyph, title);
+    $("answer").prepend(...[heading, proof, readingNote].filter(Boolean));
   } else if (supported) {
     foundOp = action;
     $("apply").hidden = false;
@@ -1038,7 +1053,7 @@ async function inferNotice(notice, question, seq) {
   set("answer", tr("Loading the local model…", "正在加载本地模型…"));
   const worker =
     readerWorker ||
-    new Worker(new URL("./notice-worker.mjs?v=7c53cda6cccb", import.meta.url), {
+    new Worker(new URL("./notice-worker.mjs?v=511965266cf0", import.meta.url), {
       type: "module",
     });
   readerWorker = worker;
@@ -1100,6 +1115,7 @@ async function readNotice(allowSaved = false) {
     question = $("question").value.trim();
   $("read").disabled = true;
   $("cancel-reader").hidden = false;
+  set("answer", tr("Preparing to check the notice…", "正在准备核验公告…"));
   try {
     const { dir } = await evidence;
     const notice =
@@ -1226,14 +1242,14 @@ $("apply").onclick = () => {
     expectedContract = foundContract.version;
     formFields();
     check(true, expectedContract);
-    $("result").scrollIntoView({ behavior: "smooth", block: "center" });
+    $("result").scrollIntoView({ block: "center" });
     return;
   }
   $("target").value = "kraken";
   $("action").value = foundOp;
   formFields();
   check();
-  $("result").scrollIntoView({ behavior: "smooth", block: "center" });
+  $("result").scrollIntoView({ block: "center" });
 };
 function start() {
   localize();
@@ -1270,9 +1286,14 @@ for (const id of ["action", "day", "amount", "contract"]) {
 function loadExample(run) {
   $("source").value = "example";
   $("source").dispatchEvent(new Event("change"));
-  $("reader").scrollIntoView({ block: "start" });
-  if (run) readNotice(true);
-  else $("read").focus({ preventScroll: true });
+  if (run) {
+    readNotice(true);
+    $("answer").focus({ preventScroll: true });
+    $("answer").scrollIntoView({ block: "start" });
+  } else {
+    $("reader").scrollIntoView({ block: "start" });
+    $("read").focus({ preventScroll: true });
+  }
 }
 $("challenge").onclick = () => loadExample(true);
 $("load-example").onclick = () => loadExample(false);

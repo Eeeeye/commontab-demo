@@ -2,8 +2,20 @@
 <html lang="en">
   <head>
     <meta charset="utf-8" />
-    <meta name="viewport" content="width=device-width,initial-scale=1" />
-    <meta name="theme-color" content="#f6f7f2" />
+    <meta
+      name="viewport"
+      content="width=device-width,initial-scale=1,viewport-fit=cover"
+    />
+    <meta
+      name="theme-color"
+      media="(prefers-color-scheme: light)"
+      content="#f5f5f7"
+    />
+    <meta
+      name="theme-color"
+      media="(prefers-color-scheme: dark)"
+      content="#111215"
+    />
     <meta
       name="description"
       content="See which Polygon USDC your destination accepts. Compare the evidence, check an announcement, and rehearse only the swap you need."
@@ -26,7 +38,7 @@
     />
     <meta name="twitter:card" content="summary_large_image" />
     <title>TokenFit · USDC compatibility</title>
-    <link rel="stylesheet" href="./app.css?v=7c53cda6cccb" />
+    <link rel="stylesheet" href="./app.css?v=511965266cf0" />
     <script type="importmap">
       { "imports": { "ethers": "../ethers.js" } }
     </script>
@@ -42,7 +54,12 @@
           ><a href="#reader" data-en="Notice reader" data-zh="公告核验"></a>
         </nav>
         <div class="nav-end">
-          <a id="open-film" class="film-link" href="./showcase.mp4"
+          <a
+            id="open-film"
+            class="film-link"
+            href="./showcase.mp4"
+            aria-haspopup="dialog"
+            aria-controls="film-dialog"
             ><span aria-hidden="true">▷</span
             ><span data-en="Watch demo" data-zh="看演示"></span
           ></a>
@@ -60,8 +77,8 @@
             data-zh="我手里的 USDC，这里收吗？"
           ></h1>
           <p
-            data-en="Your wallet can hold two different dollars called USDC. Check which one a destination accepts before you move it."
-            data-zh="钱包里叫 USDC 的钱，可能是两种代币。转出前，先看看对方到底收哪一种。"
+            data-en="Two tokens on Polygon share the USDC name. Check which one your destination accepts before you send it."
+            data-zh="Polygon 上有两种 USDC。转出前，先看看对方收哪一种。"
           ></p>
           <div class="hero-links">
             <a class="darkbutton" href="#destinations"
@@ -70,56 +87,60 @@
             ><button id="challenge" class="textbutton" type="button">
               <span
                 data-en="Try a conflicting notice"
-                data-zh="试一份说错了的公告"
+                data-zh="核对一份有误的公告"
               ></span
               ><span aria-hidden="true">↗</span>
             </button>
           </div>
         </div>
-        <section class="wallet" aria-labelledby="wallet-title">
-          <div class="wallet-top">
-            <div>
-              <span
-                class="card-caption"
-                data-en="Polygon PoS"
-                data-zh="Polygon PoS"
-              ></span>
-              <h2 id="wallet-title"></h2>
-            </div>
-            <button
-              id="wallet-edit"
-              class="wallet-edit"
-              type="button"
-              data-en="Edit wallet ↗"
-              data-zh="编辑钱包 ↗"
-            ></button>
-          </div>
-          <div class="wallet-rows">
-            <div class="wallet-row">
-              <span class="coin bridged-coin" aria-hidden="true">$</span>
+        <div class="wallet-stack">
+          <section class="wallet" aria-labelledby="wallet-title">
+            <div class="wallet-top">
               <div>
-                <b>USDC.e</b
-                ><small
-                  data-en="Bridged from Ethereum"
-                  data-zh="从以太坊桥接"
-                ></small>
+                <span
+                  class="card-caption"
+                  data-en="Polygon PoS"
+                  data-zh="Polygon PoS"
+                ></span>
+                <h2 id="wallet-title"></h2>
               </div>
-              <strong id="balance-bridged"></strong>
+              <button
+                id="wallet-edit"
+                class="wallet-edit"
+                type="button"
+                aria-haspopup="dialog"
+                aria-controls="wallet-dialog"
+                data-en="Edit wallet"
+                data-zh="编辑钱包"
+              ></button>
             </div>
-            <div class="wallet-row">
-              <span class="coin native-coin" aria-hidden="true">$</span>
-              <div>
-                <b>USDC</b
-                ><small
-                  data-en="Native to Polygon"
-                  data-zh="Polygon 原生"
-                ></small>
+            <div class="wallet-rows">
+              <div class="wallet-row">
+                <span class="coin bridged-coin" aria-hidden="true">$</span>
+                <div>
+                  <b>USDC.e</b
+                  ><small
+                    data-en="Bridged from Ethereum"
+                    data-zh="从以太坊桥接"
+                  ></small>
+                </div>
+                <strong id="balance-bridged"></strong>
               </div>
-              <strong id="balance-native"></strong>
+              <div class="wallet-row">
+                <span class="coin native-coin" aria-hidden="true">$</span>
+                <div>
+                  <b>USDC</b
+                  ><small
+                    data-en="Native to Polygon"
+                    data-zh="Polygon 原生"
+                  ></small>
+                </div>
+                <strong id="balance-native"></strong>
+              </div>
             </div>
-          </div>
-          <div id="wallet-origin" class="wallet-origin"></div>
-        </section>
+            <div id="wallet-origin" class="wallet-origin"></div>
+          </section>
+        </div>
       </section>
       <section id="destinations" class="board" aria-labelledby="compare-title">
         <div class="sectionhead">
@@ -185,6 +206,7 @@
             id="route-kraken"
             class="route"
             type="button"
+            aria-controls="destination-detail"
             aria-pressed="true"
           >
             <span class="route-head"
@@ -192,15 +214,18 @@
                 ><i></i></span
               ><span class="venue-title"
                 >Kraken<small data-en="Exchange" data-zh="交易所"></small></span
-              ><span class="route-arrow" aria-hidden="true">↗</span></span
-            >
-            <span id="decision-kraken" class="decision"></span
+              ><span class="route-arrow" aria-hidden="true"></span
+            ></span>
+            <span class="decision"
+              ><i class="state-symbol" aria-hidden="true"></i
+              ><span id="decision-kraken"></span></span
             ><span id="reason-kraken" class="route-note"></span>
           </button>
           <button
             id="route-compound"
             class="route"
             type="button"
+            aria-controls="destination-detail"
             aria-pressed="false"
           >
             <span class="route-head"
@@ -211,9 +236,11 @@
                   data-en="Lending market"
                   data-zh="借贷市场"
                 ></small></span
-              ><span class="route-arrow" aria-hidden="true">↗</span></span
-            >
-            <span id="decision-compound" class="decision"></span
+              ><span class="route-arrow" aria-hidden="true"></span
+            ></span>
+            <span class="decision"
+              ><i class="state-symbol" aria-hidden="true"></i
+              ><span id="decision-compound"></span></span
             ><span id="reason-compound" class="route-note"></span>
           </button>
         </div>
@@ -250,7 +277,12 @@
               ></button>
             </div>
           </div>
-          <div class="result" aria-live="polite" aria-atomic="false">
+          <div
+            id="destination-detail"
+            class="result"
+            aria-live="polite"
+            aria-atomic="false"
+          >
             <div class="resulthead">
               <span id="selected-name"></span><span id="status"></span>
             </div>
@@ -351,7 +383,7 @@
             data-en="FLAN-T5 runs in your browser. The first use downloads the model; notice text stays on this device."
             data-zh="FLAN-T5 在浏览器内运行。首次使用需下载模型，公告正文仅在本机处理。"
           ></p>
-          <div id="answer" role="status"></div>
+          <div id="answer" role="status" tabindex="-1"></div>
           <button
             hidden
             type="button"
@@ -380,14 +412,20 @@
       ></a>
     </footer>
     <dialog id="wallet-dialog" aria-labelledby="edit-title">
+      <div class="sheet-grip" aria-hidden="true"></div>
       <form method="dialog" class="dialoghead">
         <h2 id="edit-title" data-en="Wallet balances" data-zh="钱包余额"></h2>
         <button class="close" type="submit" aria-label="Close / 关闭">×</button>
       </form>
-      <div class="wallet-tabs">
+      <div
+        class="wallet-tabs"
+        role="group"
+        aria-label="Wallet source / 余额来源"
+      >
         <button
           type="button"
           id="tab-practice"
+          aria-controls="practice-wallet"
           class="secondary"
           data-en="Practice wallet"
           data-zh="试玩余额"
@@ -395,6 +433,7 @@
         ><button
           type="button"
           id="tab-address"
+          aria-controls="address-wallet"
           class="secondary"
           data-en="Public address"
           data-zh="公开地址"
@@ -482,6 +521,6 @@
       ></p>
     </dialog>
     <script type="application/json" id="release-evidence">{"examples":{"model":"flan-t5-small","encoderGitBlob":"5955953089f5c35728df7c2eebe031b6dbe809c5","decoderGitBlob":"c2429a88f42ee7d4916b3eeb70f0597739b50053","readings":[{"question":"Which USDC does this Polygon market accept for deposits?","notice":"The Polygon market at 0xF25212E676D1F7F89Cd72fFEe66158f541246445 accepts deposits in native USDC only. Please keep the receipt for your records.","action":"deposit","line":"The Polygon market at 0xF25212E676D1F7F89Cd72fFEe66158f541246445 accepts deposits in native USDC only."},{"question":"Which USDC does this Polygon market accept for deposits?","notice":"The Polygon market at 0xF25212E676D1F7F89Cd72fFEe66158f541246445 accepts deposits in bridged USDC.e only. Please keep the receipt for your records.","action":"deposit","line":"The Polygon market at 0xF25212E676D1F7F89Cd72fFEe66158f541246445 accepts deposits in bridged USDC.e only."}]},"directory":{"data":{"publisher":"CommonTab Studio","network":"Polygon PoS","chain":137,"tokens":{"native":{"symbol":"USDC","address":"0x3c499c542cef5e3811e1192ce70d8cc03d5c3359"},"bridged":{"symbol":"USDC.e","address":"0x2791bca1f2de4661ed88a30c99a7a9449aa84174"}},"source":"https://www.circle.com/blog/native-usdc-now-available-on-polygon-pos","markets":[{"address":"0xF25212E676D1F7F89Cd72fFEe66158f541246445","source":"https://github.com/compound-finance/comet/blob/main/deployments/polygon/usdc/roots.json"}],"kraken":{"published":"2026-11-05","deposit":"2026-11-16","withdraw":"2026-12-14","source":"https://support.kraken.com/articles/usdce-support-ending-arbitrum-optimism-polygon","evidence":["On Polygon, Kraken disables deposits of bridged USDC.e from November 16, 2026.","Polygon withdrawals of bridged USDC.e remain available until December 14, 2026, when Kraken disables them.","Native USDC on Polygon remains available for both deposits and withdrawals.","Trading and the USDC balance within a Kraken account are unaffected by this change."]}},"signature":"0x78198796a8544579e83db35e64dd9cbcf1e379a17a7726ad227c762ed5a375de38fad224c046f79e3160024704c759d4434cf7c7701cb4212a5d8914f31651431b"},"snapshot":{"identity":{"signer":"0x85d03036A334cd479Afa1a595fFbC38eb19d00c1","endpoint":"https://eeeeye.github.io/commontab-demo/merchant.json","block":12272009,"time":"2026-12-04T21:45:48.000Z","chain":11155111},"market":{"address":"0xF25212E676D1F7F89Cd72fFEe66158f541246445","asset":"0x2791Bca1f2de4661ED88A30C99A7a9449Aa84174","method":"baseToken()","paused":false,"block":98476844,"time":"2026-12-04T21:45:56.000Z","chain":137},"quotes":[{"from":"bridged","out":"native","amountOut":"100000000","fee":100,"amountIn":"100010877","tiers":[{"fee":100,"amountIn":"100010877"},{"fee":500,"amountIn":"100050923"}],"block":98476844,"time":"2026-12-04T21:45:56.000Z","chain":137},{"from":"bridged","out":"native","amountOut":"60000000","fee":100,"amountIn":"60006524","tiers":[{"fee":100,"amountIn":"60006524"},{"fee":500,"amountIn":"60030416"}],"block":98476845,"time":"2026-12-04T21:45:58.000Z","chain":137},{"from":"bridged","out":"native","amountOut":"25000000","fee":100,"amountIn":"25002718","tiers":[{"fee":100,"amountIn":"25002718"},{"fee":500,"amountIn":"25012624"}],"block":98476845,"time":"2026-12-04T21:45:58.000Z","chain":137},{"from":"native","out":"bridged","amountOut":"100000000","fee":100,"amountIn":"100009148","tiers":[{"fee":100,"amountIn":"100009148"},{"fee":500,"amountIn":"100050280"}],"block":98476846,"time":"2026-12-04T21:45:59.000Z","chain":137},{"from":"native","out":"bridged","amountOut":"60000000","fee":100,"amountIn":"60005487","tiers":[{"fee":100,"amountIn":"60005487"},{"fee":500,"amountIn":"60030031"}],"block":98476847,"time":"2026-12-04T21:46:01.000Z","chain":137},{"from":"native","out":"bridged","amountOut":"25000000","fee":100,"amountIn":"25002286","tiers":[{"fee":100,"amountIn":"25002286"},{"fee":500,"amountIn":"25012463"}],"block":98476847,"time":"2026-12-04T21:46:01.000Z","chain":137}],"slots":{"native":9,"bridged":0},"simulation":{"block":98476844,"fee":100,"from":"bridged","out":"native","amountOut":"100000000","amountIn":"100010877","router":"0x68b3465833fb72A70ecDF485E0e4C7bD8665Fc45","swapGas":211640,"before":{"native":"0","bridged":"126000000"},"after":{"bridged":"25989123","native":"100000000"}}},"card":{"name":"commontab.eth","signer":"0x85d03036A334cd479Afa1a595fFbC38eb19d00c1","assetDirectory":"https://eeeeye.github.io/commontab-demo/assetcheck/directory.json"}}</script>
-    <script type="module" src="./ui.mjs?v=7c53cda6cccb"></script>
+    <script type="module" src="./ui.mjs?v=511965266cf0"></script>
   </body>
 </html>

@@ -8,7 +8,7 @@ import {
   toUtf8Bytes,
   verifyTypedData,
 } from "ethers";
-import { assets } from "./core.mjs?v=7c53cda6cccb";
+import { assets } from "./core.mjs?v=511965266cf0";
 export const identityName = "commontab.eth";
 export const cardURL = "https://eeeeye.github.io/commontab-demo/merchant.json";
 export const directoryURL = new URL("assetcheck/directory.json", cardURL).href;

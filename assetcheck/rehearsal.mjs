@@ -7,8 +7,8 @@ import {
   toQuantity,
   id,
 } from "ethers";
-import { assets } from "./core.mjs?v=7c53cda6cccb";
-import { rpcCall, rpcs } from "./network.mjs?v=7c53cda6cccb";
+import { assets } from "./core.mjs?v=511965266cf0";
+import { rpcCall, rpcs } from "./network.mjs?v=511965266cf0";
 const coder = AbiCoder.defaultAbiCoder();
 const token = new Interface([
   "function balanceOf(address) view returns(uint256)",
